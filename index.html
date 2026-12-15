@@ -164,6 +164,9 @@
       transform: scale(0.985);
       box-shadow: 0 12px 32px rgba(16, 185, 129, 0.28);
     }
+    .hold-btn.hold-btn-blue.holding {
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.30);
+    }
     .hold-fill {
       position: absolute;
       inset: 0;
@@ -171,6 +174,9 @@
       background: linear-gradient(90deg, #10B981 0%, #34D399 100%);
       pointer-events: none;
       will-change: width;
+    }
+    .hold-fill-blue {
+      background: linear-gradient(90deg, #2563EB 0%, #38BDF8 100%);
     }
     .hold-label {
       position: relative;
@@ -219,6 +225,13 @@
     .pulse-dot {
       animation: softPulse 2.4s infinite;
     }
+    @keyframes softPulseBlue {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
+    }
+    .pulse-dot-blue {
+      animation: softPulseBlue 2.4s infinite;
+    }
 
     /* 开关 */
     .ios-switch {
@@ -248,6 +261,9 @@
     .ios-switch:checked {
       background: #10B981;
     }
+    .ios-switch-blue:checked {
+      background: #2563EB;
+    }
     .ios-switch:checked::after {
       transform: translateX(18px);
     }
@@ -271,7 +287,7 @@
 
   <div id="appShell">
     <!-- 顶部极简导航 -->
-    <header class="px-5 pt-[calc(env(safe-area-inset-top,14px)+16px)] pb-3 flex items-center justify-between">
+    <header id="debtSection" class="px-5 pt-[calc(env(safe-area-inset-top,14px)+16px)] pb-3 flex items-center justify-between">
       <div>
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
@@ -280,6 +296,10 @@
         <p id="headerSubtitle" class="text-[12px] text-[#6B7280] mt-0.5">每还一笔，都离自由更近一步</p>
       </div>
       <div class="flex items-center gap-2">
+        <div class="inline-flex items-center p-0.5 rounded-full bg-white border border-black/[0.06] text-[11px] font-semibold">
+          <button type="button" onclick="scrollToSection('debtSection')" class="px-2.5 py-1 rounded-full text-[#141518] active:bg-[#F2F3F6]">清债</button>
+          <button type="button" onclick="scrollToSection('savingsSection')" class="px-2.5 py-1 rounded-full text-[#2563EB] active:bg-[#EFF6FF]">存钱</button>
+        </div>
         <button onclick="openSheet('historySheet')" class="pressable w-9 h-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-[#141518] shadow-xs" aria-label="还债足迹" title="还债足迹">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </button>
@@ -441,6 +461,147 @@
         </div>
         <div id="recentHistoryList" class="space-y-2.5"></div>
       </section>
+
+      <!-- ==================== 独立板块：存钱计划（仅手头资金共通） ==================== -->
+      <div id="savingsSection" class="pt-5 space-y-4">
+        <!-- 板块标题分隔 -->
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#2563EB]"></span>
+              <h2 id="savingsSectionTitle" class="text-[18px] font-bold tracking-tight text-[#141518]">存钱计划</h2>
+            </div>
+            <p id="savingsSubtitle" class="text-[12px] text-[#6B7280] mt-0.5">独立储蓄进度 · 仅与手头资金共通</p>
+          </div>
+          <button onclick="openSheet('savingsHistorySheet')" class="pressable px-3 h-8 rounded-full bg-white border border-black/[0.06] text-[12px] font-semibold text-[#141518]">
+            存钱足迹
+          </button>
+        </div>
+
+        <!-- 存钱英雄卡：精密圆形存钱进度环 -->
+        <section class="card px-5 pt-6 pb-5 relative overflow-hidden">
+          <div class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-[#2563EB]/[0.06] blur-3xl"></div>
+
+          <div class="relative w-[244px] h-[244px] mx-auto flex items-center justify-center">
+            <svg id="savingsRingSvg" class="w-full h-full" viewBox="0 0 244 244">
+              <defs>
+                <linearGradient id="sapphireArc" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#38BDF8" />
+                  <stop offset="55%" stop-color="#2563EB" />
+                  <stop offset="100%" stop-color="#1D4ED8" />
+                </linearGradient>
+                <filter id="sapphireGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2563EB" flood-opacity="0.28" />
+                </filter>
+              </defs>
+
+              <g id="savingsRingTicks" opacity="0.55"></g>
+              <circle cx="122" cy="122" r="96" fill="none" stroke="#ECEEF2" stroke-width="15" />
+              <circle id="savingsRingProgressArc"
+                class="ring-progress"
+                cx="122" cy="122" r="96"
+                fill="none"
+                stroke="url(#sapphireArc)"
+                stroke-width="15"
+                stroke-linecap="round"
+                stroke-dasharray="603.19"
+                stroke-dashoffset="603.19"
+                transform="rotate(-90 122 122)"
+                filter="url(#sapphireGlow)" />
+              <g id="savingsRingMilestoneDots"></g>
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <span id="savingsRingLabel" class="text-[11px] font-medium tracking-[0.08em] text-[#6B7280] uppercase">已攒下</span>
+              <div class="mt-1 flex items-baseline justify-center gap-0.5">
+                <span class="text-[18px] font-semibold text-[#141518]/65">¥</span>
+                <span id="savingsHeroSaved" class="num text-[34px] font-extrabold tracking-tight text-[#141518] leading-none">0</span>
+              </div>
+              <div class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2563EB]/[0.1] text-[#1D4ED8]">
+                <span id="savingsHeroPercent" class="num text-[12px] font-bold">0.0%</span>
+                <span class="text-[11px] font-medium opacity-80">已达成</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-black/[0.05] grid grid-cols-3 gap-2 text-center">
+            <div>
+              <div class="text-[11px] text-[#6B7280]">距目标还差</div>
+              <div id="savingsStatLeft" class="num text-[15px] font-bold text-[#1D4ED8] mt-0.5">¥50,000</div>
+            </div>
+            <button type="button" onclick="openSavingsTargetSheet()" class="border-x border-black/[0.05] pressable">
+              <div class="text-[11px] text-[#6B7280]">存钱目标 <span class="text-[#9CA3AF]">✎</span></div>
+              <div id="savingsStatTarget" class="num text-[15px] font-bold text-[#141518] mt-0.5">¥50,000</div>
+            </button>
+            <div>
+              <div class="text-[11px] text-[#6B7280]">已存次数</div>
+              <div id="savingsStatCount" class="num text-[15px] font-bold text-[#141518] mt-0.5">0 次</div>
+            </div>
+          </div>
+
+          <button id="mainSaveBtn" onclick="openSaveSheet()"
+            class="pressable mt-5 w-full h-[54px] rounded-[18px] bg-[#141518] text-white font-semibold text-[16px] flex items-center justify-center gap-2.5 shadow-[0_10px_24px_rgba(20,21,24,0.18)]">
+            <span class="w-2 h-2 rounded-full bg-[#38BDF8]"></span>
+            <span id="mainSaveBtnText">存一笔钱</span>
+          </button>
+        </section>
+
+        <!-- 存钱小目标（拆分里程碑） -->
+        <section class="card p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-[15px] font-bold text-[#141518]">存钱小目标</h3>
+              <p id="savingsMilestoneSummarySub" class="text-[12px] text-[#6B7280] mt-0.5">拆成小台阶，稳稳攒底气</p>
+            </div>
+            <button onclick="openSavingsMilestoneManager()" class="pressable px-3 h-8 rounded-full bg-[#F2F3F6] text-[#141518] text-[12px] font-semibold">
+              拆分 / 管理
+            </button>
+          </div>
+
+          <div id="currentSavingsMilestoneBox"></div>
+          <div id="savingsMilestoneListWrap" class="hidden space-y-2 pt-1"></div>
+
+          <button id="toggleSavingsMilestonesBtn" onclick="toggleSavingsMilestoneList()"
+            class="w-full py-2 text-[12px] font-medium text-[#6B7280] flex items-center justify-center gap-1">
+            <span id="toggleSavingsMilestonesText">展开全部阶段</span>
+            <svg id="toggleSavingsMilestonesChevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+        </section>
+
+        <!-- 存钱目标 & 共通手头资金双卡 -->
+        <section class="grid grid-cols-2 gap-3">
+          <button onclick="openSavingsTargetSheet()" class="card-sm pressable p-4 text-left flex flex-col justify-between min-h-[114px]">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[12px] font-medium text-[#6B7280]">存钱目标</span>
+              <span class="text-[11px] font-semibold text-[#1D4ED8] bg-[#2563EB]/10 px-2 py-0.5 rounded-full">设定</span>
+            </div>
+            <div class="mt-3">
+              <div id="cardSavingsTargetVal" class="num text-[21px] font-bold text-[#141518] tracking-tight">¥50,000</div>
+              <div id="cardSavingsTargetSub" class="text-[11px] text-[#6B7280] mt-1 truncate">安全垫存钱目标</div>
+            </div>
+          </button>
+
+          <button onclick="openCashSheet()" class="card-sm pressable p-4 text-left flex flex-col justify-between min-h-[114px]">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[12px] font-medium text-[#6B7280]">手头资金</span>
+              <span class="text-[11px] font-semibold text-[#141518]/60 bg-[#F2F3F6] px-2 py-0.5 rounded-full">共通</span>
+            </div>
+            <div class="mt-3">
+              <div id="cardSavingsCashVal" class="num text-[21px] font-bold text-[#141518] tracking-tight">¥3,900</div>
+              <div id="cardSavingsCashSub" class="text-[11px] text-[#6B7280] mt-1 truncate">可动用 ¥1,900</div>
+            </div>
+          </button>
+        </section>
+
+        <!-- 最近存钱足迹 -->
+        <section class="card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[15px] font-bold text-[#141518]">最近存钱足迹</h3>
+            <button onclick="openSheet('savingsHistorySheet')" class="text-[12px] font-medium text-[#6B7280]">查看全部</button>
+          </div>
+          <div id="recentSavingsHistoryList" class="space-y-2.5"></div>
+        </section>
+      </div>
 
     </main>
   </div>
@@ -736,11 +897,179 @@
     </div>
   </div>
 
+  <!-- ==================== 抽屉 7：仪式感存钱 ==================== -->
+  <div id="saveSheet" class="sheet-backdrop" onclick="backdropClose(event, 'saveSheet')">
+    <div class="sheet-panel space-y-5">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[19px] font-bold text-[#141518]">存一笔钱</h3>
+          <p id="saveSheetSub" class="text-[12px] text-[#6B7280] mt-0.5">当前已攒 ¥0 · 距目标还差 ¥50,000</p>
+        </div>
+        <button onclick="closeSheet('saveSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="rounded-[22px] bg-[#F4F5F7] px-4 py-4">
+        <div class="text-[11px] font-medium text-[#6B7280]">本次存入金额</div>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span class="text-[24px] font-bold text-[#141518]/50">¥</span>
+          <input id="saveAmountInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"
+            oninput="updateSavePreview()"
+            class="num w-full text-[34px] font-extrabold text-[#141518] bg-transparent focus:outline-none leading-tight" />
+        </div>
+        <div class="mt-3 pt-3 border-t border-black/[0.06] flex items-center justify-between text-[12px]">
+          <span id="savePreviewText" class="text-[#6B7280]">输入金额，预览存钱进度跃升</span>
+          <span id="savePreviewPct" class="num font-bold text-[#1D4ED8]"></span>
+        </div>
+      </div>
+
+      <div id="saveQuickChips" class="flex flex-wrap gap-2"></div>
+
+      <div class="space-y-3">
+        <input id="saveNoteInput" type="text" maxlength="40" placeholder="给未来的自己留一句话（可选，如：发薪先存底气）"
+          class="w-full h-12 px-4 rounded-[16px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30" />
+
+        <div class="flex items-center justify-between px-4 py-3 rounded-[16px] bg-[#F4F5F7]">
+          <div>
+            <div class="text-[14px] font-semibold text-[#141518]">同步从目前手头资金转入</div>
+            <div id="saveCashBalanceHint" class="text-[11px] text-[#6B7280] mt-0.5">当前手头资金 ¥3,900</div>
+          </div>
+          <input id="saveDeductToggle" type="checkbox" class="ios-switch ios-switch-blue" checked />
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button id="holdSaveBtn" type="button"
+          class="hold-btn hold-btn-blue w-full h-[58px] rounded-[20px] font-semibold text-[16px] flex items-center justify-center shadow-[0_12px_28px_rgba(20,21,24,0.18)]">
+          <div id="holdSaveFill" class="hold-fill hold-fill-blue"></div>
+          <span class="hold-label flex items-center gap-2">
+            <svg class="w-4 h-4 text-[#38BDF8]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span id="holdSaveText">长按 0.9 秒 · 存入这笔底气</span>
+          </span>
+        </button>
+        <p id="holdSaveHintText" class="text-center text-[11px] text-[#9CA3AF]">按住不放，完成存钱仪式</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 8：设定/修改存钱目标 ==================== -->
+  <div id="savingsTargetSheet" class="sheet-backdrop" onclick="backdropClose(event, 'savingsTargetSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">设定存钱目标</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">独立储蓄目标，不影响清债板块数据</p>
+        </div>
+        <button onclick="closeSheet('savingsTargetSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">目标名称</div>
+        <input id="savingsTitleInput" type="text" maxlength="20" placeholder="如：安全垫基金、旅行基金"
+          class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25" />
+      </div>
+
+      <div class="rounded-[22px] bg-[#F4F5F7] p-4 space-y-3">
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="text-[#6B7280]">目标总金额</span>
+          <span id="savingsTargetCurrentHint" class="num text-[#9CA3AF]">当前 ¥50,000</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[24px] font-bold text-[#141518]/50">¥</span>
+          <input id="savingsTargetInput" type="number" inputmode="decimal" min="0" step="100" placeholder="0"
+            oninput="updateSavingsTargetPreview()"
+            class="num w-full text-[34px] font-extrabold text-[#141518] bg-transparent focus:outline-none leading-tight" />
+        </div>
+        <div class="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 text-[12px]">
+          <span id="savingsTargetDeltaBadge" class="text-[#6B7280]">可直接修改目标金额与名称</span>
+          <span id="savingsTargetLeftHint" class="num font-semibold text-[#6B7280]"></span>
+        </div>
+      </div>
+
+      <button id="confirmSavingsTargetBtn" onclick="confirmSavingsTargetUpdate()"
+        class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+        保存存钱目标
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 9：拆分与管理存钱小目标 ==================== -->
+  <div id="savingsMilestoneSheet" class="sheet-backdrop" onclick="backdropClose(event, 'savingsMilestoneSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">存钱小目标拆分</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">把大目标拆成一步步能摸到的小台阶</p>
+        </div>
+        <button onclick="closeSheet('savingsMilestoneSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">一键智能拆分方案</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="autoSplitSavingsMilestones('ladder')" class="pressable p-3 rounded-[16px] bg-[#F4F5F7] text-left">
+            <div class="text-[13px] font-bold text-[#141518]">阶梯递增</div>
+            <div class="text-[11px] text-[#6B7280] mt-0.5">先小后大拿首胜</div>
+          </button>
+          <button onclick="autoSplitSavingsMilestones('step')" class="pressable p-3 rounded-[16px] bg-[#F4F5F7] text-left">
+            <div id="savingsStepLabel" class="text-[13px] font-bold text-[#141518]">等额步长</div>
+            <div class="text-[11px] text-[#6B7280] mt-0.5">固定金额过一关</div>
+          </button>
+          <button onclick="autoSplitSavingsMilestones('five')" class="pressable p-3 rounded-[16px] bg-[#F4F5F7] text-left">
+            <div class="text-[13px] font-bold text-[#141518]">均分 5 关</div>
+            <div class="text-[11px] text-[#6B7280] mt-0.5">20% 一阶段</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] font-semibold text-[#6B7280]">当前存钱阶段清单（按累计已存自动解锁）</span>
+          <span id="savingsMilestoneCountBadge" class="num text-[11px] font-semibold text-[#1D4ED8]"></span>
+        </div>
+        <div id="savingsMilestoneEditList" class="space-y-2"></div>
+      </div>
+
+      <div class="pt-3 border-t border-black/[0.06] space-y-2.5">
+        <div class="text-[12px] font-semibold text-[#6B7280]">新增自定义存钱小目标</div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="newSavMsTitle" type="text" placeholder="目标名（如：第一个一万）"
+            class="h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+          <input id="newSavMsAmount" type="number" inputmode="decimal" min="1" placeholder="阶段金额 ¥"
+            class="num h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="newSavMsReward" type="text" placeholder="达成后的小奖励（可选）"
+            class="flex-1 h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+          <button onclick="addCustomSavingsMilestone()" class="pressable h-11 px-4 rounded-[14px] bg-[#141518] text-white text-[14px] font-semibold shrink-0">添加</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 10：全部存钱足迹 ==================== -->
+  <div id="savingsHistorySheet" class="sheet-backdrop" onclick="backdropClose(event, 'savingsHistorySheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">全部存钱足迹</h3>
+          <p id="savingsHistorySheetSub" class="text-[12px] text-[#6B7280] mt-0.5">独立存钱记录，误记可单笔撤销</p>
+        </div>
+        <button onclick="closeSheet('savingsHistorySheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+      <div id="fullSavingsHistoryList" class="space-y-2.5"></div>
+    </div>
+  </div>
+
   <!-- ==================== 仪式达成纪念浮层 ==================== -->
   <div id="ceremonyOverlay" class="ceremony-overlay" onclick="closeCeremony()">
     <div class="ceremony-card text-center space-y-4" onclick="event.stopPropagation()">
       <div id="ceremonyBadge" class="w-16 h-16 mx-auto rounded-[22px] bg-[#10B981]/[0.12] flex items-center justify-center">
-        <svg class="w-8 h-8 text-[#10B981]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <svg id="ceremonyBadgeIcon" class="w-8 h-8 text-[#10B981]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
       </div>
 
       <div>
@@ -754,11 +1083,11 @@
       <!-- 进度跃升卡片 -->
       <div class="rounded-[18px] bg-[#F4F5F7] px-4 py-3.5 space-y-2">
         <div class="flex items-center justify-between text-[12px]">
-          <span class="text-[#6B7280]">清债总进度</span>
+          <span id="ceremonyPctLabel" class="text-[#6B7280]">清债总进度</span>
           <span id="ceremonyPctJump" class="num font-bold text-[#059669]">0.0% → 11.0%</span>
         </div>
         <div class="flex items-center justify-between text-[12px]">
-          <span class="text-[#6B7280]">最新剩余待还</span>
+          <span id="ceremonyRemLabel" class="text-[#6B7280]">最新剩余待还</span>
           <span id="ceremonyRemAfter" class="num font-bold text-[#141518]">¥8,100</span>
         </div>
       </div>
@@ -766,14 +1095,14 @@
       <!-- 若本次解锁了小目标，额外展示徽章与奖励 -->
       <div id="ceremonyMilestoneBox" class="hidden rounded-[18px] bg-[#141518] text-white px-4 py-3.5 text-left">
         <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-[#34D399]"></span>
+          <span id="ceremonyMilestoneDot" class="w-2 h-2 rounded-full bg-[#34D399]"></span>
           <span id="ceremonyMilestoneTag" class="text-[11px] font-semibold text-[#34D399] tracking-wide">解锁阶段里程碑</span>
         </div>
         <div id="ceremonyMilestoneTitle" class="text-[15px] font-bold mt-1"></div>
         <div id="ceremonyMilestoneReward" class="text-[12px] text-white/70 mt-1"></div>
       </div>
 
-      <button onclick="closeCeremony()" class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+      <button id="ceremonyBtn" onclick="closeCeremony()" class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
         收下这份轻松
       </button>
     </div>
@@ -794,6 +1123,14 @@
       '账面又轻了一些，今晚可以睡得更踏实。',
       '不用急着一步到位，稳稳清零就是最好的节奏。',
       '你在用行动兑现对自己的承诺，真棒。'
+    ];
+
+    const SAVINGS_QUOTES = [
+      '又为未来的自己攒下了一份实实在在的底气。',
+      '复利从每一笔克制与积累开始，稳稳向前。',
+      '手里的安全垫更厚了一层，生活也更从容了。',
+      '每一次主动存钱，都是在给未来的选择权投票。',
+      '细水长流，你正在把理想的数字变成现实。'
     ];
 
     function round2(n) {
@@ -862,8 +1199,45 @@
       return list;
     }
 
+    function buildSavingsLadderMilestones(targetAmount) {
+      const total = round2(Math.max(0, Number(targetAmount) || 0));
+      if (total <= 0) return [];
+      const ratios = total <= 5000 ? [0.20, 0.35, 0.45] : [0.10, 0.20, 0.30, 0.40];
+      const names = ratios.length === 3
+        ? ['播下第一颗种子', '蓄力过半', '圆满达成目标']
+        : ['第一笔底气', '稳步筑基', '突破半程', '安全垫达成'];
+      const rewards = ratios.length === 3
+        ? ['喝杯喜欢的饮品犒劳自己', '看场期待已久的电影', '达成目标，好好庆祝']
+        : ['开局顺利，买杯喜欢的咖啡', '蓄力到位，奖励顿好吃的', '过半里程碑，放松一下', '目标达成，底气满满'];
+
+      const list = [];
+      let acc = 0;
+      for (let i = 0; i < ratios.length; i++) {
+        let amt;
+        if (i === ratios.length - 1) {
+          amt = round2(Math.max(0, total - acc));
+        } else {
+          const raw = total * ratios[i];
+          const unit = total >= 10000 ? 500 : total >= 1000 ? 100 : 10;
+          amt = Math.max(unit, Math.round(raw / unit) * unit);
+          if (acc + amt >= total) amt = round2(Math.max(1, total - acc));
+        }
+        acc = round2(acc + amt);
+        if (amt > 0) {
+          list.push({
+            id: `sav_ms_${Date.now()}_${i}`,
+            title: names[i] || `第 ${i + 1} 阶段`,
+            amount: amt,
+            reward: rewards[i] || ''
+          });
+        }
+      }
+      return list;
+    }
+
     function getDefaultState() {
       const totalDebt = 9100;
+      const savingsTarget = 50000;
       return {
         totalDebt,
         debtChanges: [],
@@ -871,7 +1245,11 @@
         cashReserve: 2000,
         soundEnabled: true,
         milestones: buildLadderMilestones(totalDebt),
-        repayments: []
+        repayments: [],
+        savingsTitle: '安全垫存钱目标',
+        savingsTarget,
+        savingsMilestones: buildSavingsLadderMilestones(savingsTarget),
+        savingsDeposits: []
       };
     }
 
@@ -885,18 +1263,33 @@
       return round2(Math.max(0, Number(obj.manualTotalDebt) || 9100));
     }
 
+    function normalizeState(parsed) {
+      const defaults = getDefaultState();
+      const totalDebt = deriveTotalDebtFromLegacy(parsed);
+      const savingsTarget = (typeof parsed.savingsTarget === 'number' && !Number.isNaN(parsed.savingsTarget))
+        ? round2(Math.max(0, parsed.savingsTarget))
+        : defaults.savingsTarget;
+      return {
+        ...defaults,
+        ...parsed,
+        totalDebt,
+        debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : [],
+        savingsTitle: typeof parsed.savingsTitle === 'string' && parsed.savingsTitle.trim()
+          ? parsed.savingsTitle.trim()
+          : defaults.savingsTitle,
+        savingsTarget,
+        savingsMilestones: Array.isArray(parsed.savingsMilestones)
+          ? parsed.savingsMilestones
+          : buildSavingsLadderMilestones(savingsTarget),
+        savingsDeposits: Array.isArray(parsed.savingsDeposits) ? parsed.savingsDeposits : []
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          const totalDebt = deriveTotalDebtFromLegacy(parsed);
-          return {
-            ...getDefaultState(),
-            ...parsed,
-            totalDebt,
-            debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : []
-          };
+          return normalizeState(JSON.parse(raw));
         }
         // 尝试从旧版 v3 静默迁移用户的负债、资金和历史还款记录
         const legacyRaw = localStorage.getItem(LEGACY_KEY);
@@ -914,7 +1307,7 @@
                   date: r.date || getNowTimeStr()
                 }))
             : [];
-          const migrated = {
+          const migrated = normalizeState({
             totalDebt,
             debtChanges: [],
             cashOnHand: Number(old.cashOnHand ?? 3900),
@@ -922,7 +1315,7 @@
             soundEnabled: true,
             milestones: buildLadderMilestones(totalDebt),
             repayments
-          };
+          });
           localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
           return migrated;
         }
@@ -942,7 +1335,14 @@
 
     let state = loadState();
     let milestonesExpanded = false;
+    let savingsMilestonesExpanded = false;
     let displayedRemaining = null;
+    let displayedSaved = null;
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     // ==================== 核心财务与里程碑计算 ====================
     function getStats() {
@@ -997,8 +1397,9 @@
     }
 
     // ==================== 精密刻度初始化 ====================
-    function initRingTicks() {
-      const g = document.getElementById('ringTicks');
+    function initRingTicksFor(elementId) {
+      const g = document.getElementById(elementId);
+      if (!g) return;
       let html = '';
       const totalTicks = 48;
       for (let i = 0; i < totalTicks; i++) {
@@ -1013,6 +1414,11 @@
         html += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${isMajor ? '#9CA3AF' : '#D1D5DB'}" stroke-width="${isMajor ? '1.8' : '1.1'}" stroke-linecap="round" />`;
       }
       g.innerHTML = html;
+    }
+
+    function initRingTicks() {
+      initRingTicksFor('ringTicks');
+      initRingTicksFor('savingsRingTicks');
     }
 
     // 平滑数字滚落动画
@@ -1129,6 +1535,9 @@
 
       // 5. 设置开关同步
       document.getElementById('soundToggle').checked = state.soundEnabled !== false;
+
+      // 6. 独立存钱板块渲染（仅共享手头资金）
+      renderSavings(animateHero);
     }
 
     function renderMilestonesCard(s) {
@@ -1456,33 +1865,73 @@
       showCeremony(amt, before, after, unlocked, isAllCleared);
     }
 
-    function showCeremony(amt, before, after, unlocked, isAllCleared) {
-      document.getElementById('ceremonyEyebrow').textContent = isAllCleared
-        ? '100% 债务清零'
-        : unlocked.length > 0
-          ? '阶段目标达成'
-          : '清债仪式完成';
-      document.getElementById('ceremonyTitle').textContent = isAllCleared
-        ? '恭喜你，彻底上岸！'
-        : `抹去 ¥${formatMoney(amt)} 负债`;
+    function showCeremony(amt, before, after, unlocked, isAllCleared, theme = 'debt') {
+      const isSav = theme === 'savings';
+      const badge = document.getElementById('ceremonyBadge');
+      const badgeIcon = document.getElementById('ceremonyBadgeIcon');
+      const eyebrow = document.getElementById('ceremonyEyebrow');
+      const pctJump = document.getElementById('ceremonyPctJump');
+      const msDot = document.getElementById('ceremonyMilestoneDot');
+      const msTag = document.getElementById('ceremonyMilestoneTag');
 
-      const quote = isAllCleared
-        ? '你已经彻底告别负债，接下来的每一分积累都属于更自由的自己。'
-        : RITUAL_QUOTES[Math.floor(Math.random() * RITUAL_QUOTES.length)];
-      document.getElementById('ceremonyQuote').textContent = quote;
+      badge.className = isSav
+        ? 'w-16 h-16 mx-auto rounded-[22px] bg-[#2563EB]/[0.12] flex items-center justify-center'
+        : 'w-16 h-16 mx-auto rounded-[22px] bg-[#10B981]/[0.12] flex items-center justify-center';
+      badgeIcon.setAttribute('class', isSav ? 'w-8 h-8 text-[#2563EB]' : 'w-8 h-8 text-[#10B981]');
+      eyebrow.className = isSav
+        ? 'text-[11px] font-bold tracking-[0.12em] uppercase text-[#1D4ED8]'
+        : 'text-[11px] font-bold tracking-[0.12em] uppercase text-[#059669]';
+      pctJump.className = isSav ? 'num font-bold text-[#1D4ED8]' : 'num font-bold text-[#059669]';
+      msDot.className = isSav ? 'w-2 h-2 rounded-full bg-[#38BDF8]' : 'w-2 h-2 rounded-full bg-[#34D399]';
+      msTag.className = isSav
+        ? 'text-[11px] font-semibold text-[#38BDF8] tracking-wide'
+        : 'text-[11px] font-semibold text-[#34D399] tracking-wide';
 
-      document.getElementById('ceremonyPctJump').textContent = `${before.percent.toFixed(1)}% → ${after.percent.toFixed(1)}%`;
-      document.getElementById('ceremonyRemAfter').textContent = `¥${formatMoney(after.remaining)}`;
+      if (isSav) {
+        eyebrow.textContent = isAllCleared
+          ? '100% 存钱目标达成'
+          : unlocked.length > 0
+            ? '存钱小目标达成'
+            : '存钱仪式完成';
+        document.getElementById('ceremonyTitle').textContent = isAllCleared
+          ? '恭喜！存钱目标全部达成！'
+          : `存下 ¥${formatMoney(amt)} 底气`;
+        document.getElementById('ceremonyQuote').textContent = isAllCleared
+          ? '你一步步把安全感真正攒在了手里，太了不起了！'
+          : SAVINGS_QUOTES[Math.floor(Math.random() * SAVINGS_QUOTES.length)];
+        document.getElementById('ceremonyPctLabel').textContent = '存钱总进度';
+        document.getElementById('ceremonyRemLabel').textContent = '距目标还差';
+        pctJump.textContent = `${before.percent.toFixed(1)}% → ${after.percent.toFixed(1)}%`;
+        document.getElementById('ceremonyRemAfter').textContent = `¥${formatMoney(after.left)}`;
+        document.getElementById('ceremonyBtn').textContent = '收下这份底气';
+      } else {
+        eyebrow.textContent = isAllCleared
+          ? '100% 债务清零'
+          : unlocked.length > 0
+            ? '阶段目标达成'
+            : '清债仪式完成';
+        document.getElementById('ceremonyTitle').textContent = isAllCleared
+          ? '恭喜你，彻底上岸！'
+          : `抹去 ¥${formatMoney(amt)} 负债`;
+        document.getElementById('ceremonyQuote').textContent = isAllCleared
+          ? '你已经彻底告别负债，接下来的每一分积累都属于更自由的自己。'
+          : RITUAL_QUOTES[Math.floor(Math.random() * RITUAL_QUOTES.length)];
+        document.getElementById('ceremonyPctLabel').textContent = '清债总进度';
+        document.getElementById('ceremonyRemLabel').textContent = '最新剩余待还';
+        pctJump.textContent = `${before.percent.toFixed(1)}% → ${after.percent.toFixed(1)}%`;
+        document.getElementById('ceremonyRemAfter').textContent = `¥${formatMoney(after.remaining)}`;
+        document.getElementById('ceremonyBtn').textContent = '收下这份轻松';
+      }
 
       const msBox = document.getElementById('ceremonyMilestoneBox');
       if (unlocked.length > 0) {
         const last = unlocked[unlocked.length - 1];
         msBox.classList.remove('hidden');
-        document.getElementById('ceremonyMilestoneTag').textContent = `解锁第 ${last.index + 1} 关里程碑`;
+        msTag.textContent = `解锁第 ${last.index + 1} 关里程碑`;
         document.getElementById('ceremonyMilestoneTitle').textContent = last.title;
         document.getElementById('ceremonyMilestoneReward').textContent = last.reward
           ? `别忘了兑现给自己的小奖励：${last.reward}`
-          : '一步一个脚印，你离彻底清零又近了一大步。';
+          : isSav ? '一步一个台阶，离理想的安全垫越来越近。' : '一步一个脚印，你离彻底清零又近了一大步。';
       } else {
         msBox.classList.add('hidden');
       }
@@ -1519,14 +1968,16 @@
       }
     }
 
-    // ==================== 礼花粒子（优雅翡翠+暖金） ====================
-    function launchConfetti(count = 60) {
+    // ==================== 礼花粒子（支持清债翡翠 / 存钱钴蓝） ====================
+    function launchConfetti(count = 60, theme = 'debt') {
       const canvas = document.getElementById('confettiCanvas');
       const ctx = canvas.getContext('2d');
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      const colors = ['#10B981', '#34D399', '#141518', '#F59E0B', '#A7F3D0'];
+      const colors = theme === 'savings'
+        ? ['#2563EB', '#38BDF8', '#141518', '#F59E0B', '#BFDBFE']
+        : ['#10B981', '#34D399', '#141518', '#F59E0B', '#A7F3D0'];
       const particles = Array.from({ length: count }, () => ({
         x: canvas.width * (0.2 + Math.random() * 0.6),
         y: canvas.height * 0.42,
@@ -1929,12 +2380,7 @@
       try {
         const parsed = JSON.parse(raw);
         if (typeof parsed !== 'object' || !parsed) throw new Error('invalid');
-        state = {
-          ...getDefaultState(),
-          ...parsed,
-          totalDebt: deriveTotalDebtFromLegacy(parsed),
-          debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : []
-        };
+        state = normalizeState(parsed);
         saveState();
         closeSheet('settingsSheet');
         renderAll();
@@ -1971,9 +2417,641 @@
       showToast('已重置为示例数据');
     }
 
+    // ==================== 独立存钱板块逻辑（仅手头资金共通） ====================
+    function getSavingsStats() {
+      const target = round2(Math.max(0, Number(state.savingsTarget) || 0));
+      const saved = round2(
+        (state.savingsDeposits || []).reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0)
+      );
+      const left = round2(Math.max(0, target - saved));
+      const percent = target <= 0 ? 100 : Math.min(100, (saved / target) * 100);
+      const cashOnHand = round2(Math.max(0, Number(state.cashOnHand) || 0));
+      const cashReserve = round2(Math.max(0, Number(state.cashReserve) || 0));
+      const usableCash = round2(Math.max(0, cashOnHand - cashReserve));
+
+      let cum = 0;
+      const milestones = (state.savingsMilestones || []).map((ms, idx) => {
+        const amt = Math.max(0, Number(ms.amount) || 0);
+        const start = cum;
+        const end = round2(cum + amt);
+        cum = end;
+        const filled = round2(Math.max(0, Math.min(amt, saved - start)));
+        const rem = round2(Math.max(0, end - saved));
+        const pct = amt <= 0 ? 100 : Math.min(100, (filled / amt) * 100);
+        const done = saved >= end && amt > 0;
+        const ringRatio = target > 0 ? Math.min(1, end / target) : 1;
+        return { ...ms, index: idx, amount: amt, start, end, filled, left: rem, pct, done, ringRatio };
+      });
+
+      const currentMilestone = milestones.find(m => !m.done) || null;
+      const completedCount = milestones.filter(m => m.done).length;
+
+      return {
+        title: state.savingsTitle || '安全垫存钱目标',
+        target,
+        saved,
+        left,
+        percent,
+        cashOnHand,
+        cashReserve,
+        usableCash,
+        milestones,
+        currentMilestone,
+        completedCount
+      };
+    }
+
+    function renderSavings(animateHero = false) {
+      const s = getSavingsStats();
+
+      // 1. 存钱圆形进度环
+      const arc = document.getElementById('savingsRingProgressArc');
+      const offset = RING_CIRCUMFERENCE * (1 - s.percent / 100);
+      arc.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
+      arc.style.strokeDashoffset = offset.toFixed(2);
+
+      const dotsGroup = document.getElementById('savingsRingMilestoneDots');
+      if (s.target > 0 && s.milestones.length > 0) {
+        dotsGroup.innerHTML = s.milestones.map(ms => {
+          if (ms.ringRatio >= 0.995) return '';
+          const angle = ms.ringRatio * Math.PI * 2 - Math.PI / 2;
+          const cx = 122 + Math.cos(angle) * 96;
+          const cy = 122 + Math.sin(angle) * 96;
+          return ms.done
+            ? `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="4.5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2.2" />`
+            : `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2" />`;
+        }).join('');
+      } else {
+        dotsGroup.innerHTML = '';
+      }
+
+      const savedEl = document.getElementById('savingsHeroSaved');
+      if (animateHero && displayedSaved !== null) {
+        animateNumber(savedEl, displayedSaved, s.saved);
+      } else {
+        savedEl.textContent = formatMoney(s.saved);
+      }
+      displayedSaved = s.saved;
+
+      document.getElementById('savingsSectionTitle').textContent = s.title;
+      document.getElementById('savingsRingLabel').textContent = s.left === 0 && s.target > 0 ? '目标已达成' : '已攒下';
+      document.getElementById('savingsHeroPercent').textContent = `${s.percent.toFixed(1)}%`;
+      document.getElementById('savingsStatLeft').textContent = `¥${formatMoney(s.left)}`;
+      document.getElementById('savingsStatTarget').textContent = `¥${formatMoney(s.target)}`;
+      document.getElementById('savingsStatCount').textContent = `${(state.savingsDeposits || []).length} 次`;
+
+      const saveBtnText = document.getElementById('mainSaveBtnText');
+      if (s.left === 0 && s.target > 0) {
+        document.getElementById('savingsSubtitle').textContent = '目标已全部达成 · 可继续加码新目标';
+        saveBtnText.textContent = '继续存一笔';
+      } else if (s.currentMilestone) {
+        document.getElementById('savingsSubtitle').textContent = `距「${s.currentMilestone.title}」还差 ¥${formatMoney(s.currentMilestone.left)} · 仅手头资金共通`;
+        saveBtnText.textContent = '存一笔钱';
+      } else {
+        document.getElementById('savingsSubtitle').textContent = '独立储蓄进度 · 仅与手头资金共通';
+        saveBtnText.textContent = '存一笔钱';
+      }
+
+      // 2. 存钱小目标卡
+      renderSavingsMilestonesCard(s);
+
+      // 3. 存钱目标 & 共通手头资金双卡
+      document.getElementById('cardSavingsTargetVal').textContent = `¥${formatMoney(s.target)}`;
+      document.getElementById('cardSavingsTargetSub').textContent = s.title;
+      document.getElementById('cardSavingsCashVal').textContent = `¥${formatMoney(s.cashOnHand)}`;
+      document.getElementById('cardSavingsCashSub').textContent = s.cashReserve > 0
+        ? `扣除底线可用 ¥${formatMoney(s.usableCash)}`
+        : '与清债板块共通余额';
+
+      // 4. 最近存钱足迹
+      renderRecentSavingsHistory();
+    }
+
+    function renderSavingsMilestonesCard(s) {
+      const box = document.getElementById('currentSavingsMilestoneBox');
+      const listWrap = document.getElementById('savingsMilestoneListWrap');
+      const toggleBtn = document.getElementById('toggleSavingsMilestonesBtn');
+      const subEl = document.getElementById('savingsMilestoneSummarySub');
+
+      if (s.milestones.length === 0) {
+        subEl.textContent = '暂未拆分存钱小目标';
+        box.innerHTML = `
+          <div class="rounded-[18px] bg-[#F4F5F7] p-4 text-center space-y-2.5">
+            <div class="text-[13px] text-[#6B7280]">把存钱目标拆成几个阶段，每存满一关更有成就感</div>
+            <button onclick="openSavingsMilestoneManager()" class="pressable px-4 h-9 rounded-full bg-[#141518] text-white text-[12px] font-semibold">一键拆分小目标</button>
+          </div>
+        `;
+        listWrap.classList.add('hidden');
+        toggleBtn.classList.add('hidden');
+        return;
+      }
+
+      subEl.textContent = `已完成 ${s.completedCount} / ${s.milestones.length} 个阶段`;
+
+      if (s.currentMilestone) {
+        const m = s.currentMilestone;
+        box.innerHTML = `
+          <div class="rounded-[20px] bg-[#F6F7F9] border border-black/[0.04] p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#2563EB] pulse-dot-blue shrink-0"></span>
+                  <span class="text-[11px] font-semibold text-[#1D4ED8]">第 ${m.index + 1} 关 · 当前冲刺</span>
+                </div>
+                <div class="text-[16px] font-bold text-[#141518] mt-1 truncate">${escapeHtml(m.title)}</div>
+              </div>
+              <button onclick="openSaveSheet(${m.left})"
+                class="pressable shrink-0 px-3 h-8 rounded-full bg-[#141518] text-white text-[11px] font-semibold">
+                拿下此关
+              </button>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="h-2 rounded-full bg-[#E5E7EB] overflow-hidden">
+                <div class="h-full rounded-full bg-[#2563EB] transition-all duration-500" style="width:${m.pct.toFixed(1)}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[12px]">
+                <span class="num text-[#6B7280]">已存入 ¥${formatMoney(m.filled)} / ¥${formatMoney(m.amount)}</span>
+                <span class="num font-bold text-[#141518]">还差 ¥${formatMoney(m.left)}</span>
+              </div>
+            </div>
+
+            ${m.reward ? `
+              <div class="pt-2 border-t border-black/[0.05] flex items-center gap-1.5 text-[12px] text-[#6B7280]">
+                <span class="text-[#2563EB]">✦</span>
+                <span>达成小奖励：${escapeHtml(m.reward)}</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="rounded-[20px] bg-[#2563EB]/[0.09] p-4 flex items-center justify-between">
+            <div>
+              <div class="text-[14px] font-bold text-[#1E3A8A]">全部 ${s.milestones.length} 个存钱小目标已通关</div>
+              <div class="text-[12px] text-[#1D4ED8] mt-0.5">你可以随时设定更高的新存钱目标</div>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-bold">✓</div>
+          </div>
+        `;
+      }
+
+      toggleBtn.classList.toggle('hidden', s.milestones.length <= 1);
+      listWrap.classList.toggle('hidden', !savingsMilestonesExpanded);
+      document.getElementById('toggleSavingsMilestonesText').textContent = savingsMilestonesExpanded
+        ? '收起阶段路线'
+        : `查看全部 ${s.milestones.length} 个阶段`;
+      document.getElementById('toggleSavingsMilestonesChevron').style.transform = savingsMilestonesExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+
+      listWrap.innerHTML = s.milestones.map(m => {
+        const isCurrent = s.currentMilestone && s.currentMilestone.id === m.id;
+        return `
+          <div class="px-3.5 py-3 rounded-[16px] ${m.done ? 'bg-[#2563EB]/[0.08]' : isCurrent ? 'bg-[#141518]/[0.04]' : 'bg-[#F6F7F9]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold ${
+                m.done ? 'bg-[#2563EB] text-white' : isCurrent ? 'bg-[#141518] text-white' : 'bg-[#E5E7EB] text-[#6B7280]'
+              }">
+                ${m.done ? '✓' : (m.index + 1)}
+              </div>
+              <div class="min-w-0">
+                <div class="text-[13px] font-semibold ${m.done ? 'text-[#1E3A8A] line-through opacity-80' : 'text-[#141518]'} truncate">${escapeHtml(m.title)}</div>
+                <div class="text-[11px] text-[#6B7280] num">阶段金额 ¥${formatMoney(m.amount)}${m.reward ? ` · ${escapeHtml(m.reward)}` : ''}</div>
+              </div>
+            </div>
+            <div class="shrink-0 text-[12px] font-bold num ${m.done ? 'text-[#1D4ED8]' : 'text-[#6B7280]'}">
+              ${m.done ? '已达成' : `${m.pct.toFixed(0)}%`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSavingsMilestoneList() {
+      savingsMilestonesExpanded = !savingsMilestonesExpanded;
+      renderSavings();
+    }
+
+    function renderRecentSavingsHistory() {
+      const list = document.getElementById('recentSavingsHistoryList');
+      const deps = [...(state.savingsDeposits || [])].reverse();
+      if (deps.length === 0) {
+        list.innerHTML = `
+          <div class="py-5 text-center rounded-[16px] bg-[#F6F7F9] text-[12px] text-[#9CA3AF]">
+            还没有存钱记录，点上方「存一笔钱」开启你的第一次存钱仪式
+          </div>
+        `;
+        return;
+      }
+      list.innerHTML = deps.slice(0, 3).map(d => `
+        <div class="px-3.5 py-3 rounded-[16px] bg-[#F6F7F9] flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(d.note || '主动存钱')}</div>
+            <div class="text-[11px] text-[#9CA3AF] num mt-0.5">${escapeHtml(d.date)}${d.deductedCash ? ' · 从手头资金转入' : ''}</div>
+          </div>
+          <div class="num text-[15px] font-bold text-[#1D4ED8] shrink-0">+¥${formatMoney(d.amount)}</div>
+        </div>
+      `).join('');
+    }
+
+    // 存一笔钱抽屉与长按充能
+    function openSaveSheet(prefillAmount = null) {
+      const s = getSavingsStats();
+      document.getElementById('saveSheetSub').textContent = `当前已攒 ¥${formatMoney(s.saved)} · 距目标还差 ¥${formatMoney(s.left)}`;
+      document.getElementById('saveCashBalanceHint').textContent = `当前手头资金 ¥${formatMoney(s.cashOnHand)}（可用 ¥${formatMoney(s.usableCash)}）`;
+      document.getElementById('saveNoteInput').value = '';
+      document.getElementById('saveDeductToggle').checked = s.cashOnHand > 0;
+
+      const input = document.getElementById('saveAmountInput');
+      if (prefillAmount && prefillAmount > 0) {
+        input.value = round2(prefillAmount);
+      } else if (s.currentMilestone && s.currentMilestone.left > 0) {
+        input.value = round2(Math.min(s.currentMilestone.left, s.usableCash > 0 ? s.usableCash : s.currentMilestone.left));
+      } else {
+        input.value = 1000;
+      }
+
+      const chips = [];
+      if (s.currentMilestone && s.currentMilestone.left > 0) {
+        chips.push({ label: `完成当前小目标 ¥${formatMoney(s.currentMilestone.left)}`, val: s.currentMilestone.left, primary: true });
+      }
+      if (s.usableCash > 0) {
+        chips.push({ label: `用可用资金 ¥${formatMoney(s.usableCash)}`, val: s.usableCash });
+      }
+      [500, 1000, 2000].forEach(v => chips.push({ label: `¥${v}`, val: v }));
+
+      const seen = new Set();
+      const uniqueChips = chips.filter(c => {
+        const k = round2(c.val);
+        if (k <= 0 || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).slice(0, 5);
+
+      document.getElementById('saveQuickChips').innerHTML = uniqueChips.map(c => `
+        <button type="button" onclick="setSaveAmount(${round2(c.val)})"
+          class="pressable px-3 h-8 rounded-full text-[12px] font-semibold num ${
+            c.primary ? 'bg-[#2563EB]/[0.12] text-[#1D4ED8]' : 'bg-[#F2F3F6] text-[#141518]'
+          }">${c.label}</button>
+      `).join('');
+
+      updateSavePreview();
+      openSheet('saveSheet');
+    }
+
+    function setSaveAmount(val) {
+      document.getElementById('saveAmountInput').value = val;
+      updateSavePreview();
+    }
+
+    function updateSavePreview() {
+      const s = getSavingsStats();
+      const amt = round2(Math.max(0, Number(document.getElementById('saveAmountInput').value) || 0));
+      const previewText = document.getElementById('savePreviewText');
+      const previewPct = document.getElementById('savePreviewPct');
+      const holdText = document.getElementById('holdSaveText');
+
+      if (amt <= 0) {
+        previewText.textContent = '输入金额，预览存钱进度跃升';
+        previewPct.textContent = '';
+        holdText.textContent = '长按 0.9 秒 · 存入这笔底气';
+        return;
+      }
+
+      const nextSaved = round2(s.saved + amt);
+      const nextLeft = round2(Math.max(0, s.target - nextSaved));
+      const nextPct = s.target <= 0 ? 100 : Math.min(100, (nextSaved / s.target) * 100);
+      const newlyUnlocked = s.milestones.filter(m => !m.done && nextSaved >= m.end);
+
+      if (nextLeft === 0 && s.target > 0) {
+        previewText.textContent = '这一笔将直接达成 100% 存钱目标！';
+      } else if (newlyUnlocked.length > 0) {
+        previewText.textContent = `将解锁「${newlyUnlocked[newlyUnlocked.length - 1].title}」`;
+      } else {
+        previewText.textContent = `存后已攒 ¥${formatMoney(nextSaved)}`;
+      }
+      previewPct.textContent = `${s.percent.toFixed(1)}% → ${nextPct.toFixed(1)}%`;
+      holdText.textContent = `长按 0.9 秒 · 存入 ¥${formatMoney(amt)}`;
+    }
+
+    let holdSaveRaf = null;
+    let holdSaveStart = 0;
+    let holdSaveTriggered = false;
+
+    function startHoldSave(e) {
+      e.preventDefault();
+      const amt = round2(Number(document.getElementById('saveAmountInput').value) || 0);
+      if (amt <= 0) {
+        showToast('请先输入有效的存入金额');
+        return;
+      }
+      holdSaveTriggered = false;
+      holdSaveStart = performance.now();
+      const btn = document.getElementById('holdSaveBtn');
+      const fill = document.getElementById('holdSaveFill');
+      btn.classList.add('holding');
+      document.getElementById('holdSaveHintText').textContent = '正在封存这笔底气，保持按住...';
+      if (navigator.vibrate) navigator.vibrate(12);
+
+      function tick(now) {
+        const progress = Math.min(1, (now - holdSaveStart) / HOLD_DURATION);
+        fill.style.width = `${(progress * 100).toFixed(1)}%`;
+        if (progress >= 1) {
+          holdSaveTriggered = true;
+          cancelHoldSaveVisual();
+          executeSavingsDeposit();
+          return;
+        }
+        holdSaveRaf = requestAnimationFrame(tick);
+      }
+      holdSaveRaf = requestAnimationFrame(tick);
+    }
+
+    function endHoldSave() {
+      if (holdSaveRaf) {
+        cancelAnimationFrame(holdSaveRaf);
+        holdSaveRaf = null;
+      }
+      if (!holdSaveTriggered && holdSaveStart > 0) {
+        const elapsed = performance.now() - holdSaveStart;
+        if (elapsed < HOLD_DURATION) {
+          document.getElementById('holdSaveHintText').textContent = '请按住不放满 0.9 秒，完成存钱仪式';
+        }
+      }
+      holdSaveStart = 0;
+      cancelHoldSaveVisual();
+    }
+
+    function cancelHoldSaveVisual() {
+      document.getElementById('holdSaveBtn').classList.remove('holding');
+      document.getElementById('holdSaveFill').style.width = '0%';
+    }
+
+    function initHoldSaveButton() {
+      const btn = document.getElementById('holdSaveBtn');
+      btn.addEventListener('pointerdown', startHoldSave);
+      btn.addEventListener('pointerup', endHoldSave);
+      btn.addEventListener('pointerleave', endHoldSave);
+      btn.addEventListener('pointercancel', endHoldSave);
+    }
+
+    function executeSavingsDeposit() {
+      const before = getSavingsStats();
+      const amt = round2(Number(document.getElementById('saveAmountInput').value) || 0);
+      if (amt <= 0) return;
+
+      const note = document.getElementById('saveNoteInput').value.trim();
+      const deduct = document.getElementById('saveDeductToggle').checked;
+
+      if (!Array.isArray(state.savingsDeposits)) state.savingsDeposits = [];
+      state.savingsDeposits.push({
+        id: `sav_${Date.now()}`,
+        amount: amt,
+        note: note || (before.currentMilestone ? `冲刺：${before.currentMilestone.title}` : '主动存钱'),
+        deductedCash: deduct,
+        date: getNowTimeStr()
+      });
+
+      if (deduct) {
+        state.cashOnHand = round2(Math.max(0, (Number(state.cashOnHand) || 0) - amt));
+      }
+
+      saveState();
+      closeSheet('saveSheet');
+
+      const after = getSavingsStats();
+      const unlocked = after.milestones.filter(m => {
+        const prev = before.milestones.find(bm => bm.id === m.id);
+        return m.done && (!prev || !prev.done);
+      });
+      const isAllReached = before.left > 0 && after.left === 0 && after.target > 0;
+
+      if (navigator.vibrate) navigator.vibrate(isAllReached ? [30, 60, 40, 60, 80] : [20, 40, 35]);
+      if (state.soundEnabled !== false) playRitualChord(isAllReached || unlocked.length > 0);
+
+      renderAll(true);
+      launchConfetti(isAllReached ? 130 : unlocked.length > 0 ? 85 : 42, 'savings');
+      showCeremony(amt, before, after, unlocked, isAllReached, 'savings');
+    }
+
+    // 设定/修改存钱目标抽屉
+    function openSavingsTargetSheet() {
+      const s = getSavingsStats();
+      document.getElementById('savingsTitleInput').value = s.title;
+      document.getElementById('savingsTargetCurrentHint').textContent = `当前 ¥${formatMoney(s.target)}`;
+      document.getElementById('savingsTargetInput').value = s.target;
+      updateSavingsTargetPreview();
+      openSheet('savingsTargetSheet');
+    }
+
+    function updateSavingsTargetPreview() {
+      const s = getSavingsStats();
+      const raw = document.getElementById('savingsTargetInput').value;
+      const nextTarget = raw === '' ? s.target : round2(Math.max(0, Number(raw) || 0));
+      const delta = round2(nextTarget - s.target);
+      const nextLeft = round2(Math.max(0, nextTarget - s.saved));
+
+      const badge = document.getElementById('savingsTargetDeltaBadge');
+      const leftHint = document.getElementById('savingsTargetLeftHint');
+
+      if (raw === '' || delta === 0) {
+        badge.className = 'text-[#6B7280]';
+        badge.textContent = '可直接修改目标金额与名称';
+        leftHint.textContent = '';
+      } else if (delta > 0) {
+        badge.className = 'num inline-flex items-center px-2.5 py-1 rounded-full bg-[#2563EB]/[0.12] text-[#1D4ED8] font-bold';
+        badge.textContent = `目标提高 +¥${formatMoney(delta)}`;
+        leftHint.textContent = `距目标还差 ¥${formatMoney(nextLeft)}`;
+      } else {
+        badge.className = 'num inline-flex items-center px-2.5 py-1 rounded-full bg-[#10B981]/[0.12] text-[#059669] font-bold';
+        badge.textContent = `目标调低 -¥${formatMoney(Math.abs(delta))}`;
+        leftHint.textContent = `距目标还差 ¥${formatMoney(nextLeft)}`;
+      }
+    }
+
+    function confirmSavingsTargetUpdate() {
+      const s = getSavingsStats();
+      const title = document.getElementById('savingsTitleInput').value.trim() || '存钱计划';
+      const raw = document.getElementById('savingsTargetInput').value;
+      const nextTarget = raw === '' ? s.target : round2(Math.max(0, Number(raw) || 0));
+      const delta = round2(nextTarget - s.target);
+
+      state.savingsTitle = title;
+      state.savingsTarget = nextTarget;
+      saveState();
+      closeSheet('savingsTargetSheet');
+      renderSavings(true);
+
+      if (delta > 0) showToast(`存钱目标已更新：提高 +¥${formatMoney(delta)}`);
+      else if (delta < 0) showToast(`存钱目标已更新：调低 -¥${formatMoney(Math.abs(delta))}`);
+      else showToast('存钱目标已保存');
+    }
+
+    // 存钱小目标管理抽屉
+    function openSavingsMilestoneManager() {
+      const s = getSavingsStats();
+      const step = s.target > 30000 ? 5000 : s.target > 10000 ? 2000 : 1000;
+      document.getElementById('savingsStepLabel').textContent = `每 ¥${formatMoney(step)}`;
+      renderSavingsMilestoneManager();
+      openSheet('savingsMilestoneSheet');
+    }
+
+    function renderSavingsMilestoneManager() {
+      const s = getSavingsStats();
+      document.getElementById('savingsMilestoneCountBadge').textContent = `${s.milestones.length} 关`;
+      const el = document.getElementById('savingsMilestoneEditList');
+      if (s.milestones.length === 0) {
+        el.innerHTML = `<div class="py-4 text-center text-[12px] text-[#9CA3AF] bg-[#F4F5F7] rounded-[14px]">暂无存钱小目标，点上方一键拆分或下方自定义</div>`;
+        return;
+      }
+      el.innerHTML = s.milestones.map(m => `
+        <div class="p-3 rounded-[16px] bg-[#F4F5F7] space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${m.done ? 'bg-[#2563EB] text-white' : 'bg-[#141518] text-white'}">${m.done ? '✓' : m.index + 1}</span>
+            <input type="text" value="${escapeHtml(m.title)}" oninput="updateSavingsMilestone('${m.id}', 'title', this.value)"
+              class="flex-1 min-w-0 font-semibold text-[#141518] bg-transparent focus:outline-none" />
+            <div class="flex items-center gap-1 bg-white rounded-[10px] px-2 h-9 border border-black/[0.06] shrink-0">
+              <span class="text-[11px] text-[#6B7280]">¥</span>
+              <input type="number" inputmode="decimal" min="1" value="${m.amount}" oninput="updateSavingsMilestone('${m.id}', 'amount', this.value)"
+                class="num w-16 text-right font-bold text-[#141518] bg-transparent focus:outline-none" />
+            </div>
+            <button onclick="deleteSavingsMilestone('${m.id}')" class="w-8 h-8 flex items-center justify-center text-[#9CA3AF] active:text-[#EF4444]">✕</button>
+          </div>
+          <input type="text" value="${escapeHtml(m.reward || '')}" placeholder="达成奖励（可选）"
+            oninput="updateSavingsMilestone('${m.id}', 'reward', this.value)"
+            class="w-full h-9 px-3 rounded-[10px] bg-white/80 text-[#6B7280] placeholder-[#9CA3AF] focus:outline-none" />
+        </div>
+      `).join('');
+    }
+
+    function autoSplitSavingsMilestones(mode) {
+      const s = getSavingsStats();
+      if (s.target <= 0) {
+        showToast('请先设定存钱目标金额');
+        return;
+      }
+      if (mode === 'ladder') {
+        state.savingsMilestones = buildSavingsLadderMilestones(s.target);
+      } else if (mode === 'step') {
+        const step = s.target > 30000 ? 5000 : s.target > 10000 ? 2000 : 1000;
+        const count = Math.max(1, Math.ceil(s.target / step));
+        const list = [];
+        let acc = 0;
+        for (let i = 0; i < count; i++) {
+          const amt = i === count - 1 ? round2(s.target - acc) : step;
+          acc = round2(acc + amt);
+          list.push({
+            id: `sav_s_${Date.now()}_${i}`,
+            title: i === count - 1 ? '冲刺收官 · 目标达成' : `第 ${i + 1} 关 · 存入 ¥${formatMoney(amt)}`,
+            amount: amt,
+            reward: i === count - 1 ? '圆满达成存钱目标！' : ''
+          });
+        }
+        state.savingsMilestones = list;
+      } else if (mode === 'five') {
+        const count = 5;
+        const step = Math.floor(s.target / count / 100) * 100 || Math.floor(s.target / count);
+        const names = ['20% · 播下种子', '40% · 稳步蓄力', '60% · 跨过半程', '80% · 胜券在握', '100% · 圆满达成'];
+        const list = [];
+        let acc = 0;
+        for (let i = 0; i < count; i++) {
+          const amt = i === count - 1 ? round2(s.target - acc) : step;
+          acc = round2(acc + amt);
+          list.push({
+            id: `sav_f_${Date.now()}_${i}`,
+            title: names[i],
+            amount: amt,
+            reward: i === count - 1 ? '恭喜达成 100% 存钱目标！' : ''
+          });
+        }
+        state.savingsMilestones = list;
+      }
+      saveState();
+      renderSavingsMilestoneManager();
+      renderSavings();
+      showToast('已重新生成存钱小目标');
+    }
+
+    function updateSavingsMilestone(id, field, val) {
+      const m = state.savingsMilestones.find(x => x.id === id);
+      if (!m) return;
+      m[field] = field === 'amount' ? Math.max(1, Number(val) || 0) : val;
+      saveState();
+      renderSavings();
+    }
+
+    function deleteSavingsMilestone(id) {
+      state.savingsMilestones = state.savingsMilestones.filter(x => x.id !== id);
+      saveState();
+      renderSavingsMilestoneManager();
+      renderSavings();
+    }
+
+    function addCustomSavingsMilestone() {
+      const titleEl = document.getElementById('newSavMsTitle');
+      const amtEl = document.getElementById('newSavMsAmount');
+      const rewEl = document.getElementById('newSavMsReward');
+      const title = titleEl.value.trim() || `第 ${(state.savingsMilestones || []).length + 1} 关`;
+      const amount = round2(Math.max(0, Number(amtEl.value) || 0));
+      if (amount <= 0) {
+        showToast('请输入大于 0 的阶段金额');
+        return;
+      }
+      if (!Array.isArray(state.savingsMilestones)) state.savingsMilestones = [];
+      state.savingsMilestones.push({
+        id: `sav_c_${Date.now()}`,
+        title,
+        amount,
+        reward: rewEl.value.trim()
+      });
+      titleEl.value = '';
+      amtEl.value = '';
+      rewEl.value = '';
+      saveState();
+      renderSavingsMilestoneManager();
+      renderSavings();
+      showToast('已添加存钱小目标');
+    }
+
+    // 存钱足迹与撤销
+    function renderSavingsHistorySheet() {
+      const list = document.getElementById('fullSavingsHistoryList');
+      const deps = [...(state.savingsDeposits || [])].reverse();
+      document.getElementById('savingsHistorySheetSub').textContent = `累计 ${deps.length} 笔存钱记录，误记可单笔撤销`;
+      if (deps.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-[13px] text-[#9CA3AF]">暂无存钱记录</div>`;
+        return;
+      }
+      list.innerHTML = deps.map(d => `
+        <div class="p-3.5 rounded-[16px] bg-[#F4F5F7] flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(d.note || '主动存钱')}</div>
+            <div class="text-[11px] text-[#6B7280] num mt-0.5">${escapeHtml(d.date)}${d.deductedCash ? ' · 已从手头资金转入' : ''}</div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="num text-[15px] font-bold text-[#1D4ED8]">+¥${formatMoney(d.amount)}</span>
+            <button onclick="undoSavingsDeposit('${d.id}')" class="px-2.5 h-8 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] active:text-[#EF4444] border border-black/[0.06]">撤销</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function undoSavingsDeposit(id) {
+      const idx = (state.savingsDeposits || []).findIndex(d => d.id === id);
+      if (idx === -1) return;
+      const [removed] = state.savingsDeposits.splice(idx, 1);
+      if (removed.deductedCash) {
+        state.cashOnHand = round2((Number(state.cashOnHand) || 0) + (Number(removed.amount) || 0));
+      }
+      saveState();
+      renderSavingsHistorySheet();
+      renderAll(true);
+      showToast(`已撤销存入 ¥${formatMoney(removed.amount)}${removed.deductedCash ? ' 并返还手头资金' : ''}`);
+    }
+
     // ==================== 抽屉与 Toast 工具 ====================
     function openSheet(id) {
       if (id === 'historySheet') renderHistorySheet();
+      if (id === 'savingsHistorySheet') renderSavingsHistorySheet();
       document.getElementById(id).classList.add('open');
     }
 
@@ -1997,6 +3075,7 @@
     // ==================== 启动 ====================
     initRingTicks();
     initHoldButton();
+    initHoldSaveButton();
     renderAll();
   </script>
 </body>
