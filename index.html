@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="清债记账" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png?v=2" />
-  <title>清零 · 极简还债</title>
+  <title>清零 · 积蓄</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -286,31 +286,46 @@
   <canvas id="confettiCanvas"></canvas>
 
   <div id="appShell">
-    <!-- 顶部极简导航 -->
-    <header id="debtSection" class="px-5 pt-[calc(env(safe-area-inset-top,14px)+16px)] pb-3 flex items-center justify-between">
-      <div>
+    <!-- 顶部极简导航 + 清零 / 积蓄 切换 -->
+    <header class="px-5 pt-[calc(env(safe-area-inset-top,14px)+16px)] pb-3 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="headerBrandDot" class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+            <h1 id="headerBrandTitle" class="text-[20px] font-bold tracking-tight text-[#141518]">清零</h1>
+          </div>
+          <p id="headerSubtitle" class="text-[12px] text-[#6B7280] mt-0.5">每还一笔，都离自由更近一步</p>
+        </div>
         <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
-          <h1 class="text-[20px] font-bold tracking-tight text-[#141518]">清零</h1>
+          <button onclick="openActiveHistorySheet()" class="pressable w-9 h-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-[#141518] shadow-xs" aria-label="足迹记录" title="足迹记录">
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </button>
+          <button onclick="openSheet('settingsSheet')" class="pressable w-9 h-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-[#141518] shadow-xs" aria-label="设置与备份" title="设置与备份">
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          </button>
         </div>
-        <p id="headerSubtitle" class="text-[12px] text-[#6B7280] mt-0.5">每还一笔，都离自由更近一步</p>
       </div>
-      <div class="flex items-center gap-2">
-        <div class="inline-flex items-center p-0.5 rounded-full bg-white border border-black/[0.06] text-[11px] font-semibold">
-          <button type="button" onclick="scrollToSection('debtSection')" class="px-2.5 py-1 rounded-full text-[#141518] active:bg-[#F2F3F6]">清债</button>
-          <button type="button" onclick="scrollToSection('savingsSection')" class="px-2.5 py-1 rounded-full text-[#2563EB] active:bg-[#EFF6FF]">存钱</button>
-        </div>
-        <button onclick="openSheet('historySheet')" class="pressable w-9 h-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-[#141518] shadow-xs" aria-label="还债足迹" title="还债足迹">
-          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+
+      <!-- 清零 / 积蓄 原生分段切换 -->
+      <div class="grid grid-cols-2 p-1 rounded-[16px] bg-[#E8EAEF]/90 border border-black/[0.04]">
+        <button id="tabBtnDebt" type="button" onclick="switchView('debt')"
+          class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+          <span>清零</span>
         </button>
-        <button onclick="openSheet('settingsSheet')" class="pressable w-9 h-9 rounded-full bg-white border border-black/[0.06] flex items-center justify-center text-[#141518] shadow-xs" aria-label="设置与备份" title="设置与备份">
-          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        <button id="tabBtnSavings" type="button" onclick="switchView('savings')"
+          class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+          <span>积蓄</span>
         </button>
       </div>
     </header>
 
-    <!-- 主内容区：单一纯粹视图 -->
-    <main class="flex-1 px-5 pb-[calc(28px+env(safe-area-inset-bottom,0px))] space-y-4">
+    <!-- 主内容区：按切换显示 清零 或 积蓄 -->
+    <main class="flex-1 px-5 pb-[calc(28px+env(safe-area-inset-bottom,0px))]">
+
+      <!-- ==================== 视图 A：清零（还债） ==================== -->
+      <div id="debtView" class="space-y-4">
 
       <!-- 1. 英雄卡：精密圆形清债进度环 -->
       <section class="card px-5 pt-6 pb-5 relative overflow-hidden">
@@ -461,37 +476,52 @@
         </div>
         <div id="recentHistoryList" class="space-y-2.5"></div>
       </section>
+      </div>
 
-      <!-- ==================== 独立板块：存钱计划（仅手头资金共通） ==================== -->
-      <div id="savingsSection" class="pt-5 space-y-4">
-        <!-- 板块标题分隔 -->
-        <div class="flex items-center justify-between px-1">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#2563EB]"></span>
-              <h2 id="savingsSectionTitle" class="text-[18px] font-bold tracking-tight text-[#141518]">存钱计划</h2>
-            </div>
-            <p id="savingsSubtitle" class="text-[12px] text-[#6B7280] mt-0.5">独立储蓄进度 · 仅与手头资金共通</p>
+      <!-- ==================== 视图 B：积蓄（多项目独立存钱 · 仅手头资金共通） ==================== -->
+      <div id="savingsView" class="hidden space-y-4">
+        <!-- 多项目横向切换胶囊栏 -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <div id="savingsProjectChips" class="flex items-center gap-2 shrink-0"></div>
+            <button type="button" onclick="openNewSavingsProjectSheet()"
+              class="pressable shrink-0 h-9 px-3.5 rounded-full bg-white border border-dashed border-black/15 text-[12px] font-semibold text-[#6B7280] flex items-center gap-1">
+              <span>+</span>
+              <span>新建项目</span>
+            </button>
           </div>
-          <button onclick="openSheet('savingsHistorySheet')" class="pressable px-3 h-8 rounded-full bg-white border border-black/[0.06] text-[12px] font-semibold text-[#141518]">
-            存钱足迹
-          </button>
+          <!-- 多项目汇总条（>=2个项目时显示） -->
+          <div id="savingsAllSummaryBar" class="hidden px-3.5 py-2 rounded-[14px] bg-white/80 border border-black/[0.04] flex items-center justify-between text-[11px]">
+            <span id="savingsAllSummaryLeft" class="text-[#6B7280]">共 2 个积蓄项目</span>
+            <span id="savingsAllSummaryRight" class="num font-semibold text-[#141518]">合计已攒 ¥0 / ¥50,000</span>
+          </div>
         </div>
 
-        <!-- 存钱英雄卡：精密圆形存钱进度环 -->
+        <!-- 当前项目存钱英雄卡：精密圆形进度环 -->
         <section class="card px-5 pt-6 pb-5 relative overflow-hidden">
-          <div class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-[#2563EB]/[0.06] blur-3xl"></div>
+          <div id="savingsAmbientGlow" class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-[#2563EB]/[0.06] blur-3xl"></div>
+
+          <!-- 当前项目标识栏 -->
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="savingsActiveDot" class="w-2 h-2 rounded-full bg-[#2563EB] shrink-0"></span>
+              <span id="savingsSectionTitle" class="text-[14px] font-bold text-[#141518] truncate">安全垫</span>
+            </div>
+            <button type="button" onclick="openSavingsTargetSheet()" class="pressable text-[11px] font-semibold text-[#6B7280] bg-[#F2F3F6] px-2.5 py-1 rounded-full shrink-0">
+              管理项目
+            </button>
+          </div>
 
           <div class="relative w-[244px] h-[244px] mx-auto flex items-center justify-center">
             <svg id="savingsRingSvg" class="w-full h-full" viewBox="0 0 244 244">
               <defs>
                 <linearGradient id="sapphireArc" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#38BDF8" />
-                  <stop offset="55%" stop-color="#2563EB" />
-                  <stop offset="100%" stop-color="#1D4ED8" />
+                  <stop id="savArcStop1" offset="0%" stop-color="#38BDF8" />
+                  <stop id="savArcStop2" offset="55%" stop-color="#2563EB" />
+                  <stop id="savArcStop3" offset="100%" stop-color="#1D4ED8" />
                 </linearGradient>
                 <filter id="sapphireGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2563EB" flood-opacity="0.28" />
+                  <feDropShadow id="savArcShadow" dx="0" dy="3" stdDeviation="4" flood-color="#2563EB" flood-opacity="0.28" />
                 </filter>
               </defs>
 
@@ -517,7 +547,7 @@
                 <span class="text-[18px] font-semibold text-[#141518]/65">¥</span>
                 <span id="savingsHeroSaved" class="num text-[34px] font-extrabold tracking-tight text-[#141518] leading-none">0</span>
               </div>
-              <div class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2563EB]/[0.1] text-[#1D4ED8]">
+              <div id="savingsHeroPill" class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2563EB]/[0.1] text-[#1D4ED8]">
                 <span id="savingsHeroPercent" class="num text-[12px] font-bold">0.0%</span>
                 <span class="text-[11px] font-medium opacity-80">已达成</span>
               </div>
@@ -530,7 +560,7 @@
               <div id="savingsStatLeft" class="num text-[15px] font-bold text-[#1D4ED8] mt-0.5">¥50,000</div>
             </div>
             <button type="button" onclick="openSavingsTargetSheet()" class="border-x border-black/[0.05] pressable">
-              <div class="text-[11px] text-[#6B7280]">存钱目标 <span class="text-[#9CA3AF]">✎</span></div>
+              <div class="text-[11px] text-[#6B7280]">项目目标 <span class="text-[#9CA3AF]">✎</span></div>
               <div id="savingsStatTarget" class="num text-[15px] font-bold text-[#141518] mt-0.5">¥50,000</div>
             </button>
             <div>
@@ -541,16 +571,16 @@
 
           <button id="mainSaveBtn" onclick="openSaveSheet()"
             class="pressable mt-5 w-full h-[54px] rounded-[18px] bg-[#141518] text-white font-semibold text-[16px] flex items-center justify-center gap-2.5 shadow-[0_10px_24px_rgba(20,21,24,0.18)]">
-            <span class="w-2 h-2 rounded-full bg-[#38BDF8]"></span>
-            <span id="mainSaveBtnText">存一笔钱</span>
+            <span id="mainSaveBtnDot" class="w-2 h-2 rounded-full bg-[#38BDF8]"></span>
+            <span id="mainSaveBtnText">往「安全垫」存一笔</span>
           </button>
         </section>
 
-        <!-- 存钱小目标（拆分里程碑） -->
+        <!-- 当前项目的存钱小目标（拆分里程碑） -->
         <section class="card p-5 space-y-3.5">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-[15px] font-bold text-[#141518]">存钱小目标</h3>
+              <h3 class="text-[15px] font-bold text-[#141518]">阶段小目标</h3>
               <p id="savingsMilestoneSummarySub" class="text-[12px] text-[#6B7280] mt-0.5">拆成小台阶，稳稳攒底气</p>
             </div>
             <button onclick="openSavingsMilestoneManager()" class="pressable px-3 h-8 rounded-full bg-[#F2F3F6] text-[#141518] text-[12px] font-semibold">
@@ -568,22 +598,22 @@
           </button>
         </section>
 
-        <!-- 存钱目标 & 共通手头资金双卡 -->
+        <!-- 项目目标 & 共通手头资金双卡 -->
         <section class="grid grid-cols-2 gap-3">
           <button onclick="openSavingsTargetSheet()" class="card-sm pressable p-4 text-left flex flex-col justify-between min-h-[114px]">
             <div class="flex items-center justify-between w-full">
-              <span class="text-[12px] font-medium text-[#6B7280]">存钱目标</span>
-              <span class="text-[11px] font-semibold text-[#1D4ED8] bg-[#2563EB]/10 px-2 py-0.5 rounded-full">设定</span>
+              <span class="text-[12px] font-medium text-[#6B7280]">项目目标</span>
+              <span id="cardSavingsTargetPill" class="text-[11px] font-semibold text-[#1D4ED8] bg-[#2563EB]/10 px-2 py-0.5 rounded-full">设定</span>
             </div>
             <div class="mt-3">
               <div id="cardSavingsTargetVal" class="num text-[21px] font-bold text-[#141518] tracking-tight">¥50,000</div>
-              <div id="cardSavingsTargetSub" class="text-[11px] text-[#6B7280] mt-1 truncate">安全垫存钱目标</div>
+              <div id="cardSavingsTargetSub" class="text-[11px] text-[#6B7280] mt-1 truncate">安全垫</div>
             </div>
           </button>
 
           <button onclick="openCashSheet()" class="card-sm pressable p-4 text-left flex flex-col justify-between min-h-[114px]">
             <div class="flex items-center justify-between w-full">
-              <span class="text-[12px] font-medium text-[#6B7280]">手头资金</span>
+              <span class="text-[12px] font-medium text-[#6B7280]">目前资金</span>
               <span class="text-[11px] font-semibold text-[#141518]/60 bg-[#F2F3F6] px-2 py-0.5 rounded-full">共通</span>
             </div>
             <div class="mt-3">
@@ -593,10 +623,10 @@
           </button>
         </section>
 
-        <!-- 最近存钱足迹 -->
+        <!-- 当前项目的最近存钱足迹 -->
         <section class="card p-5 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-[15px] font-bold text-[#141518]">最近存钱足迹</h3>
+            <h3 id="recentSavingsTitle" class="text-[15px] font-bold text-[#141518]">本项目存钱足迹</h3>
             <button onclick="openSheet('savingsHistorySheet')" class="text-[12px] font-medium text-[#6B7280]">查看全部</button>
           </div>
           <div id="recentSavingsHistoryList" class="space-y-2.5"></div>
@@ -897,9 +927,9 @@
     </div>
   </div>
 
-  <!-- ==================== 抽屉 7：仪式感存钱 ==================== -->
+  <!-- ==================== 抽屉 7：仪式感存钱（支持选项目） ==================== -->
   <div id="saveSheet" class="sheet-backdrop" onclick="backdropClose(event, 'saveSheet')">
-    <div class="sheet-panel space-y-5">
+    <div class="sheet-panel space-y-4">
       <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
 
       <div class="flex items-center justify-between">
@@ -908,6 +938,12 @@
           <p id="saveSheetSub" class="text-[12px] text-[#6B7280] mt-0.5">当前已攒 ¥0 · 距目标还差 ¥50,000</p>
         </div>
         <button onclick="closeSheet('saveSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- 选择存入的存钱项目 -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-semibold text-[#6B7280]">存入项目</div>
+        <div id="saveSheetProjectChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
       </div>
 
       <div class="rounded-[22px] bg-[#F4F5F7] px-4 py-4">
@@ -953,22 +989,27 @@
     </div>
   </div>
 
-  <!-- ==================== 抽屉 8：设定/修改存钱目标 ==================== -->
+  <!-- ==================== 抽屉 8：管理当前存钱项目 ==================== -->
   <div id="savingsTargetSheet" class="sheet-backdrop" onclick="backdropClose(event, 'savingsTargetSheet')">
     <div class="sheet-panel space-y-4">
       <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-[18px] font-bold text-[#141518]">设定存钱目标</h3>
-          <p class="text-[12px] text-[#6B7280] mt-0.5">独立储蓄目标，不影响清债板块数据</p>
+          <h3 class="text-[18px] font-bold text-[#141518]">管理当前积蓄项目</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">各存钱项目完全独立，互不干扰</p>
         </div>
         <button onclick="closeSheet('savingsTargetSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
       <div class="space-y-2">
-        <div class="text-[12px] font-semibold text-[#6B7280]">目标名称</div>
-        <input id="savingsTitleInput" type="text" maxlength="20" placeholder="如：安全垫基金、旅行基金"
+        <div class="text-[12px] font-semibold text-[#6B7280]">项目名称</div>
+        <input id="savingsTitleInput" type="text" maxlength="20" placeholder="如：安全垫、旅行基金、换新设备"
           class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25" />
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">项目主题色</div>
+        <div id="editProjectColorPicker" class="flex items-center gap-3"></div>
       </div>
 
       <div class="rounded-[22px] bg-[#F4F5F7] p-4 space-y-3">
@@ -990,7 +1031,51 @@
 
       <button id="confirmSavingsTargetBtn" onclick="confirmSavingsTargetUpdate()"
         class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
-        保存存钱目标
+        保存项目设置
+      </button>
+
+      <button id="deleteSavingsProjectBtn" onclick="deleteActiveSavingsProject()"
+        class="hidden pressable w-full h-11 rounded-[14px] bg-[#EF4444]/[0.08] text-[#EF4444] text-[13px] font-semibold">
+        删除这个存钱项目
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 8B：新建存钱项目 ==================== -->
+  <div id="newSavingsProjectSheet" class="sheet-backdrop" onclick="backdropClose(event, 'newSavingsProjectSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">新建积蓄项目</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">每个项目拥有独立圆环、小目标和存钱足迹</p>
+        </div>
+        <button onclick="closeSheet('newSavingsProjectSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">项目名称</div>
+        <input id="newProjTitleInput" type="text" maxlength="20" placeholder="如：旅行基金、换新手机、年底大礼"
+          class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+      </div>
+
+      <div class="rounded-[20px] bg-[#F4F5F7] p-4">
+        <div class="text-[12px] text-[#6B7280]">设定目标金额</div>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span class="text-[22px] font-bold text-[#141518]/50">¥</span>
+          <input id="newProjTargetInput" type="number" inputmode="decimal" min="1" step="100" placeholder="10000"
+            class="num w-full text-[30px] font-extrabold text-[#141518] bg-transparent focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">选择主题色</div>
+        <div id="newProjectColorPicker" class="flex items-center gap-3"></div>
+      </div>
+
+      <button onclick="createNewSavingsProject()"
+        class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+        创建项目并自动拆分小目标
       </button>
     </div>
   </div>
@@ -1235,10 +1320,29 @@
       return list;
     }
 
+    const SAVINGS_THEMES = {
+      blue:   { name: '深海蓝', main: '#2563EB', light: '#38BDF8', deep: '#1D4ED8', softBg: 'rgba(37, 99, 235, 0.10)', cardBg: 'rgba(37, 99, 235, 0.08)' },
+      amber:  { name: '暖琥珀', main: '#D97706', light: '#FBBF24', deep: '#B45309', softBg: 'rgba(217, 119, 6, 0.11)', cardBg: 'rgba(217, 119, 6, 0.08)' },
+      teal:   { name: '青黛绿', main: '#0D9488', light: '#2DD4BF', deep: '#0F766E', softBg: 'rgba(13, 148, 136, 0.11)', cardBg: 'rgba(13, 148, 136, 0.08)' },
+      violet: { name: '暮光紫', main: '#7C3AED', light: '#A78BFA', deep: '#6D28D9', softBg: 'rgba(124, 58, 237, 0.11)', cardBg: 'rgba(124, 58, 237, 0.08)' }
+    };
+
+    function getTheme(colorKey) {
+      return SAVINGS_THEMES[colorKey] || SAVINGS_THEMES.blue;
+    }
+
     function getDefaultState() {
       const totalDebt = 9100;
-      const savingsTarget = 50000;
+      const defaultProj = {
+        id: 'sp_default',
+        title: '安全垫',
+        color: 'blue',
+        target: 50000,
+        milestones: buildSavingsLadderMilestones(50000),
+        deposits: []
+      };
       return {
+        activeView: 'debt',
         totalDebt,
         debtChanges: [],
         cashOnHand: 3900,
@@ -1246,10 +1350,8 @@
         soundEnabled: true,
         milestones: buildLadderMilestones(totalDebt),
         repayments: [],
-        savingsTitle: '安全垫存钱目标',
-        savingsTarget,
-        savingsMilestones: buildSavingsLadderMilestones(savingsTarget),
-        savingsDeposits: []
+        savingsProjects: [defaultProj],
+        activeSavingsId: defaultProj.id
       };
     }
 
@@ -1266,22 +1368,48 @@
     function normalizeState(parsed) {
       const defaults = getDefaultState();
       const totalDebt = deriveTotalDebtFromLegacy(parsed);
-      const savingsTarget = (typeof parsed.savingsTarget === 'number' && !Number.isNaN(parsed.savingsTarget))
-        ? round2(Math.max(0, parsed.savingsTarget))
-        : defaults.savingsTarget;
+
+      let projects = [];
+      if (Array.isArray(parsed.savingsProjects) && parsed.savingsProjects.length > 0) {
+        projects = parsed.savingsProjects.map((p, idx) => {
+          const t = round2(Math.max(0, Number(p.target) || 0));
+          return {
+            id: p.id || `sp_${Date.now()}_${idx}`,
+            title: (typeof p.title === 'string' && p.title.trim()) ? p.title.trim() : `存钱项目 ${idx + 1}`,
+            color: SAVINGS_THEMES[p.color] ? p.color : 'blue',
+            target: t,
+            milestones: Array.isArray(p.milestones) ? p.milestones : buildSavingsLadderMilestones(t),
+            deposits: Array.isArray(p.deposits) ? p.deposits : []
+          };
+        });
+      } else if (typeof parsed.savingsTarget === 'number' || Array.isArray(parsed.savingsDeposits)) {
+        // 自动无损迁移单项目存钱数据到多项目结构
+        const t = round2(Math.max(0, Number(parsed.savingsTarget ?? 50000)));
+        const rawTitle = (typeof parsed.savingsTitle === 'string' && parsed.savingsTitle.trim()) ? parsed.savingsTitle.trim() : '安全垫';
+        projects = [{
+          id: 'sp_default',
+          title: rawTitle === '安全垫存钱目标' ? '安全垫' : rawTitle,
+          color: 'blue',
+          target: t,
+          milestones: Array.isArray(parsed.savingsMilestones) ? parsed.savingsMilestones : buildSavingsLadderMilestones(t),
+          deposits: Array.isArray(parsed.savingsDeposits) ? parsed.savingsDeposits : []
+        }];
+      } else {
+        projects = defaults.savingsProjects;
+      }
+
+      const activeSavingsId = projects.some(p => p.id === parsed.activeSavingsId)
+        ? parsed.activeSavingsId
+        : projects[0].id;
+
       return {
         ...defaults,
         ...parsed,
+        activeView: parsed.activeView === 'savings' ? 'savings' : 'debt',
         totalDebt,
         debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : [],
-        savingsTitle: typeof parsed.savingsTitle === 'string' && parsed.savingsTitle.trim()
-          ? parsed.savingsTitle.trim()
-          : defaults.savingsTitle,
-        savingsTarget,
-        savingsMilestones: Array.isArray(parsed.savingsMilestones)
-          ? parsed.savingsMilestones
-          : buildSavingsLadderMilestones(savingsTarget),
-        savingsDeposits: Array.isArray(parsed.savingsDeposits) ? parsed.savingsDeposits : []
+        savingsProjects: projects,
+        activeSavingsId
       };
     }
 
@@ -1338,10 +1466,68 @@
     let savingsMilestonesExpanded = false;
     let displayedRemaining = null;
     let displayedSaved = null;
+    let editingProjectColor = 'blue';
+    let newProjectColor = 'amber';
 
-    function scrollToSection(id) {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    function switchView(view) {
+      state.activeView = view === 'savings' ? 'savings' : 'debt';
+      saveState();
+      applyViewChrome();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function openActiveHistorySheet() {
+      if (state.activeView === 'savings') {
+        openSheet('savingsHistorySheet');
+      } else {
+        openSheet('historySheet');
+      }
+    }
+
+    function applyViewChrome() {
+      const isSav = state.activeView === 'savings';
+      document.getElementById('debtView').classList.toggle('hidden', isSav);
+      document.getElementById('savingsView').classList.toggle('hidden', !isSav);
+
+      const btnDebt = document.getElementById('tabBtnDebt');
+      const btnSav = document.getElementById('tabBtnSavings');
+      btnDebt.className = !isSav
+        ? 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs'
+        : 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]';
+      btnSav.className = isSav
+        ? 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs'
+        : 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]';
+
+      const dot = document.getElementById('headerBrandDot');
+      const title = document.getElementById('headerBrandTitle');
+      const sub = document.getElementById('headerSubtitle');
+
+      if (isSav) {
+        const s = getSavingsStats();
+        const totalProjects = state.savingsProjects.length;
+        dot.style.backgroundColor = s.theme.main;
+        title.textContent = '积蓄';
+        if (s.left === 0 && s.target > 0) {
+          sub.textContent = `「${s.title}」已圆满达成 · 可继续新建项目`;
+        } else if (s.currentMilestone) {
+          sub.textContent = `「${s.title}」距下一关仅差 ¥${formatMoney(s.currentMilestone.left)}`;
+        } else {
+          sub.textContent = totalProjects > 1
+            ? `共 ${totalProjects} 个独立项目 · 仅与手头资金共通`
+            : '稳稳积蓄底气 · 仅与手头资金共通';
+        }
+      } else {
+        const d = getStats();
+        dot.style.backgroundColor = '#10B981';
+        title.textContent = '清零';
+        if (d.remaining === 0 && d.totalDebt > 0) {
+          sub.textContent = '恭喜全部清零 · 轻装开启新篇章';
+        } else if (d.currentMilestone) {
+          sub.textContent = `距「${d.currentMilestone.title}」仅差 ¥${formatMoney(d.currentMilestone.left)}`;
+        } else {
+          sub.textContent = '每还一笔，都离自由更近一步';
+        }
+      }
     }
 
     // ==================== 核心财务与里程碑计算 ====================
@@ -1479,16 +1665,11 @@
       document.getElementById('statTotal').textContent = `¥${formatMoney(s.totalDebt)}`;
       document.getElementById('statCount').textContent = `${(state.repayments || []).length} 次`;
 
-      // 副标题与主按钮文案
+      // 主按钮文案
       const btnText = document.getElementById('mainRepayBtnText');
       if (s.remaining === 0 && s.totalDebt > 0) {
-        document.getElementById('headerSubtitle').textContent = '恭喜全部清零 · 轻装开启新篇章';
         btnText.textContent = '再记一笔（已清零）';
-      } else if (s.currentMilestone) {
-        document.getElementById('headerSubtitle').textContent = `距「${s.currentMilestone.title}」仅差 ¥${formatMoney(s.currentMilestone.left)}`;
-        btnText.textContent = '还一笔债';
       } else {
-        document.getElementById('headerSubtitle').textContent = '每还一笔，都离自由更近一步';
         btnText.textContent = '还一笔债';
       }
 
@@ -1536,8 +1717,9 @@
       // 5. 设置开关同步
       document.getElementById('soundToggle').checked = state.soundEnabled !== false;
 
-      // 6. 独立存钱板块渲染（仅共享手头资金）
+      // 6. 独立积蓄板块渲染（多项目 · 仅共享手头资金）
       renderSavings(animateHero);
+      applyViewChrome();
     }
 
     function renderMilestonesCard(s) {
@@ -2417,20 +2599,42 @@
       showToast('已重置为示例数据');
     }
 
-    // ==================== 独立存钱板块逻辑（仅手头资金共通） ====================
-    function getSavingsStats() {
-      const target = round2(Math.max(0, Number(state.savingsTarget) || 0));
-      const saved = round2(
-        (state.savingsDeposits || []).reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0)
-      );
+    // ==================== 独立积蓄板块逻辑（多项目 · 仅手头资金共通） ====================
+    function getActiveSavingsProject() {
+      if (!Array.isArray(state.savingsProjects) || state.savingsProjects.length === 0) {
+        const def = getDefaultState().savingsProjects[0];
+        state.savingsProjects = [def];
+        state.activeSavingsId = def.id;
+      }
+      let proj = state.savingsProjects.find(p => p.id === state.activeSavingsId);
+      if (!proj) {
+        proj = state.savingsProjects[0];
+        state.activeSavingsId = proj.id;
+      }
+      return proj;
+    }
+
+    function getProjectSummary(proj) {
+      const target = round2(Math.max(0, Number(proj.target) || 0));
+      const deposits = Array.isArray(proj.deposits) ? proj.deposits : [];
+      const saved = round2(deposits.reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0));
       const left = round2(Math.max(0, target - saved));
       const percent = target <= 0 ? 100 : Math.min(100, (saved / target) * 100);
+      return { target, saved, left, percent, count: deposits.length };
+    }
+
+    function getSavingsStats(projectId = null) {
+      const proj = projectId
+        ? (state.savingsProjects.find(p => p.id === projectId) || getActiveSavingsProject())
+        : getActiveSavingsProject();
+      const { target, saved, left, percent, count } = getProjectSummary(proj);
       const cashOnHand = round2(Math.max(0, Number(state.cashOnHand) || 0));
       const cashReserve = round2(Math.max(0, Number(state.cashReserve) || 0));
       const usableCash = round2(Math.max(0, cashOnHand - cashReserve));
+      const theme = getTheme(proj.color);
 
       let cum = 0;
-      const milestones = (state.savingsMilestones || []).map((ms, idx) => {
+      const milestones = (proj.milestones || []).map((ms, idx) => {
         const amt = Math.max(0, Number(ms.amount) || 0);
         const start = cum;
         const end = round2(cum + amt);
@@ -2447,11 +2651,16 @@
       const completedCount = milestones.filter(m => m.done).length;
 
       return {
-        title: state.savingsTitle || '安全垫存钱目标',
+        project: proj,
+        id: proj.id,
+        title: proj.title || '安全垫',
+        color: proj.color || 'blue',
+        theme,
         target,
         saved,
         left,
         percent,
+        count,
         cashOnHand,
         cashReserve,
         usableCash,
@@ -2461,10 +2670,81 @@
       };
     }
 
-    function renderSavings(animateHero = false) {
-      const s = getSavingsStats();
+    function selectSavingsProject(id) {
+      if (!state.savingsProjects.some(p => p.id === id)) return;
+      state.activeSavingsId = id;
+      displayedSaved = null;
+      savingsMilestonesExpanded = false;
+      saveState();
+      renderSavings(false);
+      applyViewChrome();
+    }
 
-      // 1. 存钱圆形进度环
+    function renderSavingsProjectChips() {
+      const wrap = document.getElementById('savingsProjectChips');
+      const active = getActiveSavingsProject();
+      wrap.innerHTML = state.savingsProjects.map(p => {
+        const sum = getProjectSummary(p);
+        const th = getTheme(p.color);
+        const isCurrent = p.id === active.id;
+        return `
+          <button type="button" onclick="selectSavingsProject('${p.id}')"
+            class="pressable h-9 px-3.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 shrink-0 transition-all ${
+              isCurrent
+                ? 'bg-[#141518] text-white shadow-xs'
+                : 'bg-white text-[#141518] border border-black/[0.06]'
+            }">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${isCurrent ? th.light : th.main}"></span>
+            <span>${escapeHtml(p.title)}</span>
+            <span class="num text-[11px] ${isCurrent ? 'text-white/70' : 'text-[#9CA3AF]'}">${sum.percent.toFixed(0)}%</span>
+          </button>
+        `;
+      }).join('');
+
+      // 多项目汇总条
+      const bar = document.getElementById('savingsAllSummaryBar');
+      if (state.savingsProjects.length >= 2) {
+        let totalSaved = 0;
+        let totalTarget = 0;
+        state.savingsProjects.forEach(p => {
+          const sm = getProjectSummary(p);
+          totalSaved = round2(totalSaved + sm.saved);
+          totalTarget = round2(totalTarget + sm.target);
+        });
+        bar.classList.remove('hidden');
+        document.getElementById('savingsAllSummaryLeft').textContent = `共 ${state.savingsProjects.length} 个独立积蓄项目`;
+        document.getElementById('savingsAllSummaryRight').textContent = `合计已攒 ¥${formatMoney(totalSaved)} / ¥${formatMoney(totalTarget)}`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function applySavingsThemeVisuals(th) {
+      document.getElementById('savArcStop1').setAttribute('stop-color', th.light);
+      document.getElementById('savArcStop2').setAttribute('stop-color', th.main);
+      document.getElementById('savArcStop3').setAttribute('stop-color', th.deep);
+      document.getElementById('savArcShadow').setAttribute('flood-color', th.main);
+      document.getElementById('savingsAmbientGlow').style.background = th.softBg;
+      document.getElementById('savingsActiveDot').style.backgroundColor = th.main;
+      document.getElementById('mainSaveBtnDot').style.backgroundColor = th.light;
+
+      const heroPill = document.getElementById('savingsHeroPill');
+      heroPill.style.backgroundColor = th.softBg;
+      heroPill.style.color = th.deep;
+      document.getElementById('savingsStatLeft').style.color = th.deep;
+
+      const targetPill = document.getElementById('cardSavingsTargetPill');
+      targetPill.style.backgroundColor = th.softBg;
+      targetPill.style.color = th.deep;
+    }
+
+    function renderSavings(animateHero = false) {
+      renderSavingsProjectChips();
+      const s = getSavingsStats();
+      const th = s.theme;
+      applySavingsThemeVisuals(th);
+
+      // 1. 当前项目圆形进度环
       const arc = document.getElementById('savingsRingProgressArc');
       const offset = RING_CIRCUMFERENCE * (1 - s.percent / 100);
       arc.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
@@ -2478,7 +2758,7 @@
           const cx = 122 + Math.cos(angle) * 96;
           const cy = 122 + Math.sin(angle) * 96;
           return ms.done
-            ? `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="4.5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2.2" />`
+            ? `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="4.5" fill="#FFFFFF" stroke="${th.deep}" stroke-width="2.2" />`
             : `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2" />`;
         }).join('');
       } else {
@@ -2498,33 +2778,27 @@
       document.getElementById('savingsHeroPercent').textContent = `${s.percent.toFixed(1)}%`;
       document.getElementById('savingsStatLeft').textContent = `¥${formatMoney(s.left)}`;
       document.getElementById('savingsStatTarget').textContent = `¥${formatMoney(s.target)}`;
-      document.getElementById('savingsStatCount').textContent = `${(state.savingsDeposits || []).length} 次`;
+      document.getElementById('savingsStatCount').textContent = `${s.count} 次`;
 
       const saveBtnText = document.getElementById('mainSaveBtnText');
-      if (s.left === 0 && s.target > 0) {
-        document.getElementById('savingsSubtitle').textContent = '目标已全部达成 · 可继续加码新目标';
-        saveBtnText.textContent = '继续存一笔';
-      } else if (s.currentMilestone) {
-        document.getElementById('savingsSubtitle').textContent = `距「${s.currentMilestone.title}」还差 ¥${formatMoney(s.currentMilestone.left)} · 仅手头资金共通`;
-        saveBtnText.textContent = '存一笔钱';
-      } else {
-        document.getElementById('savingsSubtitle').textContent = '独立储蓄进度 · 仅与手头资金共通';
-        saveBtnText.textContent = '存一笔钱';
-      }
+      saveBtnText.textContent = s.left === 0 && s.target > 0
+        ? `往「${s.title}」继续存一笔`
+        : `往「${s.title}」存一笔`;
 
-      // 2. 存钱小目标卡
+      // 2. 当前项目小目标卡
       renderSavingsMilestonesCard(s);
 
-      // 3. 存钱目标 & 共通手头资金双卡
+      // 3. 项目目标 & 共通手头资金双卡
       document.getElementById('cardSavingsTargetVal').textContent = `¥${formatMoney(s.target)}`;
       document.getElementById('cardSavingsTargetSub').textContent = s.title;
       document.getElementById('cardSavingsCashVal').textContent = `¥${formatMoney(s.cashOnHand)}`;
       document.getElementById('cardSavingsCashSub').textContent = s.cashReserve > 0
         ? `扣除底线可用 ¥${formatMoney(s.usableCash)}`
-        : '与清债板块共通余额';
+        : '与清零板块共通余额';
 
-      // 4. 最近存钱足迹
-      renderRecentSavingsHistory();
+      // 4. 当前项目最近存钱足迹
+      document.getElementById('recentSavingsTitle').textContent = `「${s.title}」存钱足迹`;
+      renderRecentSavingsHistory(s);
     }
 
     function renderSavingsMilestonesCard(s) {
@@ -2532,12 +2806,13 @@
       const listWrap = document.getElementById('savingsMilestoneListWrap');
       const toggleBtn = document.getElementById('toggleSavingsMilestonesBtn');
       const subEl = document.getElementById('savingsMilestoneSummarySub');
+      const th = s.theme;
 
       if (s.milestones.length === 0) {
-        subEl.textContent = '暂未拆分存钱小目标';
+        subEl.textContent = '暂未拆分阶段小目标';
         box.innerHTML = `
           <div class="rounded-[18px] bg-[#F4F5F7] p-4 text-center space-y-2.5">
-            <div class="text-[13px] text-[#6B7280]">把存钱目标拆成几个阶段，每存满一关更有成就感</div>
+            <div class="text-[13px] text-[#6B7280]">把「${escapeHtml(s.title)}」拆成几个小阶段，更有推进感</div>
             <button onclick="openSavingsMilestoneManager()" class="pressable px-4 h-9 rounded-full bg-[#141518] text-white text-[12px] font-semibold">一键拆分小目标</button>
           </div>
         `;
@@ -2555,8 +2830,8 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-[#2563EB] pulse-dot-blue shrink-0"></span>
-                  <span class="text-[11px] font-semibold text-[#1D4ED8]">第 ${m.index + 1} 关 · 当前冲刺</span>
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${th.main}"></span>
+                  <span class="text-[11px] font-semibold" style="color:${th.deep}">第 ${m.index + 1} 关 · 当前冲刺</span>
                 </div>
                 <div class="text-[16px] font-bold text-[#141518] mt-1 truncate">${escapeHtml(m.title)}</div>
               </div>
@@ -2568,7 +2843,7 @@
 
             <div class="space-y-1.5">
               <div class="h-2 rounded-full bg-[#E5E7EB] overflow-hidden">
-                <div class="h-full rounded-full bg-[#2563EB] transition-all duration-500" style="width:${m.pct.toFixed(1)}%"></div>
+                <div class="h-full rounded-full transition-all duration-500" style="width:${m.pct.toFixed(1)}%; background:${th.main}"></div>
               </div>
               <div class="flex items-center justify-between text-[12px]">
                 <span class="num text-[#6B7280]">已存入 ¥${formatMoney(m.filled)} / ¥${formatMoney(m.amount)}</span>
@@ -2578,7 +2853,7 @@
 
             ${m.reward ? `
               <div class="pt-2 border-t border-black/[0.05] flex items-center gap-1.5 text-[12px] text-[#6B7280]">
-                <span class="text-[#2563EB]">✦</span>
+                <span style="color:${th.main}">✦</span>
                 <span>达成小奖励：${escapeHtml(m.reward)}</span>
               </div>
             ` : ''}
@@ -2586,12 +2861,12 @@
         `;
       } else {
         box.innerHTML = `
-          <div class="rounded-[20px] bg-[#2563EB]/[0.09] p-4 flex items-center justify-between">
+          <div class="rounded-[20px] p-4 flex items-center justify-between" style="background:${th.cardBg}">
             <div>
-              <div class="text-[14px] font-bold text-[#1E3A8A]">全部 ${s.milestones.length} 个存钱小目标已通关</div>
-              <div class="text-[12px] text-[#1D4ED8] mt-0.5">你可以随时设定更高的新存钱目标</div>
+              <div class="text-[14px] font-bold text-[#141518]">「${escapeHtml(s.title)}」${s.milestones.length} 个阶段已全部通关</div>
+              <div class="text-[12px] mt-0.5" style="color:${th.deep}">可以调高目标，或新建下一个积蓄项目</div>
             </div>
-            <div class="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-bold">✓</div>
+            <div class="w-9 h-9 rounded-full text-white flex items-center justify-center font-bold" style="background:${th.main}">✓</div>
           </div>
         `;
       }
@@ -2606,19 +2881,19 @@
       listWrap.innerHTML = s.milestones.map(m => {
         const isCurrent = s.currentMilestone && s.currentMilestone.id === m.id;
         return `
-          <div class="px-3.5 py-3 rounded-[16px] ${m.done ? 'bg-[#2563EB]/[0.08]' : isCurrent ? 'bg-[#141518]/[0.04]' : 'bg-[#F6F7F9]'} flex items-center justify-between gap-3">
+          <div class="px-3.5 py-3 rounded-[16px] flex items-center justify-between gap-3" style="background:${m.done ? th.cardBg : isCurrent ? 'rgba(20,21,24,0.04)' : '#F6F7F9'}">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold ${
-                m.done ? 'bg-[#2563EB] text-white' : isCurrent ? 'bg-[#141518] text-white' : 'bg-[#E5E7EB] text-[#6B7280]'
-              }">
+                m.done ? 'text-white' : isCurrent ? 'bg-[#141518] text-white' : 'bg-[#E5E7EB] text-[#6B7280]'
+              }" style="${m.done ? `background:${th.main}` : ''}">
                 ${m.done ? '✓' : (m.index + 1)}
               </div>
               <div class="min-w-0">
-                <div class="text-[13px] font-semibold ${m.done ? 'text-[#1E3A8A] line-through opacity-80' : 'text-[#141518]'} truncate">${escapeHtml(m.title)}</div>
+                <div class="text-[13px] font-semibold ${m.done ? 'line-through opacity-75' : 'text-[#141518]'} truncate" style="${m.done ? `color:${th.deep}` : ''}">${escapeHtml(m.title)}</div>
                 <div class="text-[11px] text-[#6B7280] num">阶段金额 ¥${formatMoney(m.amount)}${m.reward ? ` · ${escapeHtml(m.reward)}` : ''}</div>
               </div>
             </div>
-            <div class="shrink-0 text-[12px] font-bold num ${m.done ? 'text-[#1D4ED8]' : 'text-[#6B7280]'}">
+            <div class="shrink-0 text-[12px] font-bold num" style="color:${m.done ? th.deep : '#6B7280'}">
               ${m.done ? '已达成' : `${m.pct.toFixed(0)}%`}
             </div>
           </div>
@@ -2631,13 +2906,13 @@
       renderSavings();
     }
 
-    function renderRecentSavingsHistory() {
+    function renderRecentSavingsHistory(s) {
       const list = document.getElementById('recentSavingsHistoryList');
-      const deps = [...(state.savingsDeposits || [])].reverse();
+      const deps = [...(s.project.deposits || [])].reverse();
       if (deps.length === 0) {
         list.innerHTML = `
           <div class="py-5 text-center rounded-[16px] bg-[#F6F7F9] text-[12px] text-[#9CA3AF]">
-            还没有存钱记录，点上方「存一笔钱」开启你的第一次存钱仪式
+            「${escapeHtml(s.title)}」还没有存钱记录，点上方按钮开启首次存钱仪式
           </div>
         `;
         return;
@@ -2648,18 +2923,46 @@
             <div class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(d.note || '主动存钱')}</div>
             <div class="text-[11px] text-[#9CA3AF] num mt-0.5">${escapeHtml(d.date)}${d.deductedCash ? ' · 从手头资金转入' : ''}</div>
           </div>
-          <div class="num text-[15px] font-bold text-[#1D4ED8] shrink-0">+¥${formatMoney(d.amount)}</div>
+          <div class="num text-[15px] font-bold shrink-0" style="color:${s.theme.deep}">+¥${formatMoney(d.amount)}</div>
         </div>
       `).join('');
     }
 
-    // 存一笔钱抽屉与长按充能
-    function openSaveSheet(prefillAmount = null) {
+    // 存一笔钱抽屉与长按充能（支持在抽屉内切换目标项目）
+    function renderSaveSheetProjectChips() {
+      const active = getActiveSavingsProject();
+      document.getElementById('saveSheetProjectChips').innerHTML = state.savingsProjects.map(p => {
+        const th = getTheme(p.color);
+        const isCurrent = p.id === active.id;
+        return `
+          <button type="button" onclick="switchSaveSheetProject('${p.id}')"
+            class="pressable h-8 px-3 rounded-full text-[12px] font-semibold flex items-center gap-1.5 shrink-0 ${
+              isCurrent ? 'bg-[#141518] text-white' : 'bg-[#F2F3F6] text-[#141518]'
+            }">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:${isCurrent ? th.light : th.main}"></span>
+            <span>${escapeHtml(p.title)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchSaveSheetProject(id) {
+      if (!state.savingsProjects.some(p => p.id === id)) return;
+      state.activeSavingsId = id;
+      displayedSaved = null;
+      saveState();
+      renderSavings(false);
+      applyViewChrome();
+      populateSaveSheetFields(null);
+    }
+
+    function populateSaveSheetFields(prefillAmount) {
       const s = getSavingsStats();
-      document.getElementById('saveSheetSub').textContent = `当前已攒 ¥${formatMoney(s.saved)} · 距目标还差 ¥${formatMoney(s.left)}`;
+      renderSaveSheetProjectChips();
+      document.getElementById('saveSheetSub').textContent = `存入「${s.title}」· 已攒 ¥${formatMoney(s.saved)} / 目标 ¥${formatMoney(s.target)}`;
       document.getElementById('saveCashBalanceHint').textContent = `当前手头资金 ¥${formatMoney(s.cashOnHand)}（可用 ¥${formatMoney(s.usableCash)}）`;
-      document.getElementById('saveNoteInput').value = '';
       document.getElementById('saveDeductToggle').checked = s.cashOnHand > 0;
+      document.getElementById('holdSaveFill').style.background = `linear-gradient(90deg, ${s.theme.main} 0%, ${s.theme.light} 100%)`;
 
       const input = document.getElementById('saveAmountInput');
       if (prefillAmount && prefillAmount > 0) {
@@ -2689,12 +2992,16 @@
 
       document.getElementById('saveQuickChips').innerHTML = uniqueChips.map(c => `
         <button type="button" onclick="setSaveAmount(${round2(c.val)})"
-          class="pressable px-3 h-8 rounded-full text-[12px] font-semibold num ${
-            c.primary ? 'bg-[#2563EB]/[0.12] text-[#1D4ED8]' : 'bg-[#F2F3F6] text-[#141518]'
-          }">${c.label}</button>
+          class="pressable px-3 h-8 rounded-full text-[12px] font-semibold num"
+          style="${c.primary ? `background:${s.theme.softBg}; color:${s.theme.deep}` : 'background:#F2F3F6; color:#141518'}">${c.label}</button>
       `).join('');
 
       updateSavePreview();
+    }
+
+    function openSaveSheet(prefillAmount = null) {
+      document.getElementById('saveNoteInput').value = '';
+      populateSaveSheetFields(prefillAmount);
       openSheet('saveSheet');
     }
 
@@ -2709,11 +3016,12 @@
       const previewText = document.getElementById('savePreviewText');
       const previewPct = document.getElementById('savePreviewPct');
       const holdText = document.getElementById('holdSaveText');
+      previewPct.style.color = s.theme.deep;
 
       if (amt <= 0) {
         previewText.textContent = '输入金额，预览存钱进度跃升';
         previewPct.textContent = '';
-        holdText.textContent = '长按 0.9 秒 · 存入这笔底气';
+        holdText.textContent = `长按 0.9 秒 · 存入「${s.title}」`;
         return;
       }
 
@@ -2723,7 +3031,7 @@
       const newlyUnlocked = s.milestones.filter(m => !m.done && nextSaved >= m.end);
 
       if (nextLeft === 0 && s.target > 0) {
-        previewText.textContent = '这一笔将直接达成 100% 存钱目标！';
+        previewText.textContent = `这一笔将直接达成「${s.title}」100%！`;
       } else if (newlyUnlocked.length > 0) {
         previewText.textContent = `将解锁「${newlyUnlocked[newlyUnlocked.length - 1].title}」`;
       } else {
@@ -2801,12 +3109,13 @@
 
       const note = document.getElementById('saveNoteInput').value.trim();
       const deduct = document.getElementById('saveDeductToggle').checked;
+      const proj = getActiveSavingsProject();
 
-      if (!Array.isArray(state.savingsDeposits)) state.savingsDeposits = [];
-      state.savingsDeposits.push({
+      if (!Array.isArray(proj.deposits)) proj.deposits = [];
+      proj.deposits.push({
         id: `sav_${Date.now()}`,
         amount: amt,
-        note: note || (before.currentMilestone ? `冲刺：${before.currentMilestone.title}` : '主动存钱'),
+        note: note || (before.currentMilestone ? `冲刺：${before.currentMilestone.title}` : `存入 ${proj.title}`),
         deductedCash: deduct,
         date: getNowTimeStr()
       });
@@ -2833,12 +3142,41 @@
       showCeremony(amt, before, after, unlocked, isAllReached, 'savings');
     }
 
-    // 设定/修改存钱目标抽屉
+    // 主题色选择器渲染
+    function renderColorPicker(containerId, selectedKey, onPickFnName) {
+      document.getElementById(containerId).innerHTML = Object.entries(SAVINGS_THEMES).map(([key, th]) => {
+        const active = key === selectedKey;
+        return `
+          <button type="button" onclick="${onPickFnName}('${key}')"
+            class="pressable flex items-center gap-1.5 px-3 h-9 rounded-full text-[12px] font-semibold border transition-all ${
+              active ? 'bg-[#141518] text-white border-[#141518]' : 'bg-[#F4F5F7] text-[#141518] border-transparent'
+            }">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${active ? th.light : th.main}"></span>
+            <span>${th.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function pickEditProjectColor(key) {
+      editingProjectColor = key;
+      renderColorPicker('editProjectColorPicker', editingProjectColor, 'pickEditProjectColor');
+    }
+
+    function pickNewProjectColor(key) {
+      newProjectColor = key;
+      renderColorPicker('newProjectColorPicker', newProjectColor, 'pickNewProjectColor');
+    }
+
+    // 管理当前存钱项目抽屉
     function openSavingsTargetSheet() {
       const s = getSavingsStats();
+      editingProjectColor = s.color;
       document.getElementById('savingsTitleInput').value = s.title;
       document.getElementById('savingsTargetCurrentHint').textContent = `当前 ¥${formatMoney(s.target)}`;
       document.getElementById('savingsTargetInput').value = s.target;
+      renderColorPicker('editProjectColorPicker', editingProjectColor, 'pickEditProjectColor');
+      document.getElementById('deleteSavingsProjectBtn').classList.toggle('hidden', state.savingsProjects.length <= 1);
       updateSavingsTargetPreview();
       openSheet('savingsTargetSheet');
     }
@@ -2870,23 +3208,84 @@
 
     function confirmSavingsTargetUpdate() {
       const s = getSavingsStats();
-      const title = document.getElementById('savingsTitleInput').value.trim() || '存钱计划';
+      const proj = getActiveSavingsProject();
+      const title = document.getElementById('savingsTitleInput').value.trim() || '存钱项目';
       const raw = document.getElementById('savingsTargetInput').value;
       const nextTarget = raw === '' ? s.target : round2(Math.max(0, Number(raw) || 0));
       const delta = round2(nextTarget - s.target);
 
-      state.savingsTitle = title;
-      state.savingsTarget = nextTarget;
+      proj.title = title;
+      proj.target = nextTarget;
+      proj.color = editingProjectColor;
       saveState();
       closeSheet('savingsTargetSheet');
       renderSavings(true);
+      applyViewChrome();
 
-      if (delta > 0) showToast(`存钱目标已更新：提高 +¥${formatMoney(delta)}`);
-      else if (delta < 0) showToast(`存钱目标已更新：调低 -¥${formatMoney(Math.abs(delta))}`);
-      else showToast('存钱目标已保存');
+      if (delta > 0) showToast(`「${title}」目标提高 +¥${formatMoney(delta)}`);
+      else if (delta < 0) showToast(`「${title}」目标调低 -¥${formatMoney(Math.abs(delta))}`);
+      else showToast(`已更新「${title}」设置`);
     }
 
-    // 存钱小目标管理抽屉
+    function deleteActiveSavingsProject() {
+      if (state.savingsProjects.length <= 1) {
+        showToast('至少保留一个积蓄项目');
+        return;
+      }
+      const proj = getActiveSavingsProject();
+      if (!window.confirm(`确认删除积蓄项目「${proj.title}」？该项目的存钱记录也会一并移除（不会影响手头资金与清零板块）。`)) return;
+      state.savingsProjects = state.savingsProjects.filter(p => p.id !== proj.id);
+      state.activeSavingsId = state.savingsProjects[0].id;
+      displayedSaved = null;
+      saveState();
+      closeSheet('savingsTargetSheet');
+      renderSavings(false);
+      applyViewChrome();
+      showToast(`已删除「${proj.title}」`);
+    }
+
+    // 新建存钱项目抽屉
+    function openNewSavingsProjectSheet() {
+      const usedColors = state.savingsProjects.map(p => p.color);
+      const nextColor = Object.keys(SAVINGS_THEMES).find(c => !usedColors.includes(c)) || 'amber';
+      newProjectColor = nextColor;
+      document.getElementById('newProjTitleInput').value = '';
+      document.getElementById('newProjTargetInput').value = '';
+      renderColorPicker('newProjectColorPicker', newProjectColor, 'pickNewProjectColor');
+      openSheet('newSavingsProjectSheet');
+    }
+
+    function createNewSavingsProject() {
+      const title = document.getElementById('newProjTitleInput').value.trim();
+      const target = round2(Math.max(0, Number(document.getElementById('newProjTargetInput').value) || 0));
+      if (!title) {
+        showToast('请填写项目名称');
+        return;
+      }
+      if (target <= 0) {
+        showToast('请填写大于 0 的目标金额');
+        return;
+      }
+      const newProj = {
+        id: `sp_${Date.now()}`,
+        title,
+        color: newProjectColor,
+        target,
+        milestones: buildSavingsLadderMilestones(target),
+        deposits: []
+      };
+      state.savingsProjects.push(newProj);
+      state.activeSavingsId = newProj.id;
+      displayedSaved = null;
+      savingsMilestonesExpanded = false;
+      saveState();
+      closeSheet('newSavingsProjectSheet');
+      renderSavings(false);
+      applyViewChrome();
+      showToast(`已创建「${title}」并自动拆分小目标`);
+    }
+
+    // 存钱小目标管理抽屉（按当前项目独立管理）
     function openSavingsMilestoneManager() {
       const s = getSavingsStats();
       const step = s.target > 30000 ? 5000 : s.target > 10000 ? 2000 : 1000;
@@ -2897,16 +3296,16 @@
 
     function renderSavingsMilestoneManager() {
       const s = getSavingsStats();
-      document.getElementById('savingsMilestoneCountBadge').textContent = `${s.milestones.length} 关`;
+      document.getElementById('savingsMilestoneCountBadge').textContent = `${s.title} · ${s.milestones.length} 关`;
       const el = document.getElementById('savingsMilestoneEditList');
       if (s.milestones.length === 0) {
-        el.innerHTML = `<div class="py-4 text-center text-[12px] text-[#9CA3AF] bg-[#F4F5F7] rounded-[14px]">暂无存钱小目标，点上方一键拆分或下方自定义</div>`;
+        el.innerHTML = `<div class="py-4 text-center text-[12px] text-[#9CA3AF] bg-[#F4F5F7] rounded-[14px]">暂无阶段小目标，点上方一键拆分或下方自定义</div>`;
         return;
       }
       el.innerHTML = s.milestones.map(m => `
         <div class="p-3 rounded-[16px] bg-[#F4F5F7] space-y-2">
           <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${m.done ? 'bg-[#2563EB] text-white' : 'bg-[#141518] text-white'}">${m.done ? '✓' : m.index + 1}</span>
+            <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 text-white" style="background:${m.done ? s.theme.main : '#141518'}">${m.done ? '✓' : m.index + 1}</span>
             <input type="text" value="${escapeHtml(m.title)}" oninput="updateSavingsMilestone('${m.id}', 'title', this.value)"
               class="flex-1 min-w-0 font-semibold text-[#141518] bg-transparent focus:outline-none" />
             <div class="flex items-center gap-1 bg-white rounded-[10px] px-2 h-9 border border-black/[0.06] shrink-0">
@@ -2925,12 +3324,13 @@
 
     function autoSplitSavingsMilestones(mode) {
       const s = getSavingsStats();
+      const proj = getActiveSavingsProject();
       if (s.target <= 0) {
-        showToast('请先设定存钱目标金额');
+        showToast('请先设定项目目标金额');
         return;
       }
       if (mode === 'ladder') {
-        state.savingsMilestones = buildSavingsLadderMilestones(s.target);
+        proj.milestones = buildSavingsLadderMilestones(s.target);
       } else if (mode === 'step') {
         const step = s.target > 30000 ? 5000 : s.target > 10000 ? 2000 : 1000;
         const count = Math.max(1, Math.ceil(s.target / step));
@@ -2946,7 +3346,7 @@
             reward: i === count - 1 ? '圆满达成存钱目标！' : ''
           });
         }
-        state.savingsMilestones = list;
+        proj.milestones = list;
       } else if (mode === 'five') {
         const count = 5;
         const step = Math.floor(s.target / count / 100) * 100 || Math.floor(s.target / count);
@@ -2960,44 +3360,50 @@
             id: `sav_f_${Date.now()}_${i}`,
             title: names[i],
             amount: amt,
-            reward: i === count - 1 ? '恭喜达成 100% 存钱目标！' : ''
+            reward: i === count - 1 ? '恭喜达成 100% 目标！' : ''
           });
         }
-        state.savingsMilestones = list;
+        proj.milestones = list;
       }
       saveState();
       renderSavingsMilestoneManager();
       renderSavings();
-      showToast('已重新生成存钱小目标');
+      applyViewChrome();
+      showToast('已重新生成项目小目标');
     }
 
     function updateSavingsMilestone(id, field, val) {
-      const m = state.savingsMilestones.find(x => x.id === id);
+      const proj = getActiveSavingsProject();
+      const m = (proj.milestones || []).find(x => x.id === id);
       if (!m) return;
       m[field] = field === 'amount' ? Math.max(1, Number(val) || 0) : val;
       saveState();
       renderSavings();
+      applyViewChrome();
     }
 
     function deleteSavingsMilestone(id) {
-      state.savingsMilestones = state.savingsMilestones.filter(x => x.id !== id);
+      const proj = getActiveSavingsProject();
+      proj.milestones = (proj.milestones || []).filter(x => x.id !== id);
       saveState();
       renderSavingsMilestoneManager();
       renderSavings();
+      applyViewChrome();
     }
 
     function addCustomSavingsMilestone() {
+      const proj = getActiveSavingsProject();
       const titleEl = document.getElementById('newSavMsTitle');
       const amtEl = document.getElementById('newSavMsAmount');
       const rewEl = document.getElementById('newSavMsReward');
-      const title = titleEl.value.trim() || `第 ${(state.savingsMilestones || []).length + 1} 关`;
+      const title = titleEl.value.trim() || `第 ${(proj.milestones || []).length + 1} 关`;
       const amount = round2(Math.max(0, Number(amtEl.value) || 0));
       if (amount <= 0) {
         showToast('请输入大于 0 的阶段金额');
         return;
       }
-      if (!Array.isArray(state.savingsMilestones)) state.savingsMilestones = [];
-      state.savingsMilestones.push({
+      if (!Array.isArray(proj.milestones)) proj.milestones = [];
+      proj.milestones.push({
         id: `sav_c_${Date.now()}`,
         title,
         amount,
@@ -3009,16 +3415,18 @@
       saveState();
       renderSavingsMilestoneManager();
       renderSavings();
-      showToast('已添加存钱小目标');
+      applyViewChrome();
+      showToast('已添加阶段小目标');
     }
 
-    // 存钱足迹与撤销
+    // 当前项目存钱足迹与撤销
     function renderSavingsHistorySheet() {
+      const s = getSavingsStats();
       const list = document.getElementById('fullSavingsHistoryList');
-      const deps = [...(state.savingsDeposits || [])].reverse();
-      document.getElementById('savingsHistorySheetSub').textContent = `累计 ${deps.length} 笔存钱记录，误记可单笔撤销`;
+      const deps = [...(s.project.deposits || [])].reverse();
+      document.getElementById('savingsHistorySheetSub').textContent = `「${s.title}」累计 ${deps.length} 笔记录，误记可单笔撤销`;
       if (deps.length === 0) {
-        list.innerHTML = `<div class="py-8 text-center text-[13px] text-[#9CA3AF]">暂无存钱记录</div>`;
+        list.innerHTML = `<div class="py-8 text-center text-[13px] text-[#9CA3AF]">「${escapeHtml(s.title)}」暂无存钱记录</div>`;
         return;
       }
       list.innerHTML = deps.map(d => `
@@ -3028,7 +3436,7 @@
             <div class="text-[11px] text-[#6B7280] num mt-0.5">${escapeHtml(d.date)}${d.deductedCash ? ' · 已从手头资金转入' : ''}</div>
           </div>
           <div class="flex items-center gap-3 shrink-0">
-            <span class="num text-[15px] font-bold text-[#1D4ED8]">+¥${formatMoney(d.amount)}</span>
+            <span class="num text-[15px] font-bold" style="color:${s.theme.deep}">+¥${formatMoney(d.amount)}</span>
             <button onclick="undoSavingsDeposit('${d.id}')" class="px-2.5 h-8 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] active:text-[#EF4444] border border-black/[0.06]">撤销</button>
           </div>
         </div>
@@ -3036,9 +3444,10 @@
     }
 
     function undoSavingsDeposit(id) {
-      const idx = (state.savingsDeposits || []).findIndex(d => d.id === id);
+      const proj = getActiveSavingsProject();
+      const idx = (proj.deposits || []).findIndex(d => d.id === id);
       if (idx === -1) return;
-      const [removed] = state.savingsDeposits.splice(idx, 1);
+      const [removed] = proj.deposits.splice(idx, 1);
       if (removed.deductedCash) {
         state.cashOnHand = round2((Number(state.cashOnHand) || 0) + (Number(removed.amount) || 0));
       }
