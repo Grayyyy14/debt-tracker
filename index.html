@@ -354,10 +354,10 @@
             <div class="text-[11px] text-[#6B7280]">已抹去</div>
             <div id="statPaid" class="num text-[15px] font-bold text-[#059669] mt-0.5">¥0</div>
           </div>
-          <div class="border-x border-black/[0.05]">
-            <div class="text-[11px] text-[#6B7280]">总负债</div>
+          <button type="button" onclick="openDebtSheet()" class="border-x border-black/[0.05] pressable">
+            <div class="text-[11px] text-[#6B7280]">总负债 <span class="text-[#9CA3AF]">✎</span></div>
             <div id="statTotal" class="num text-[15px] font-bold text-[#141518] mt-0.5">¥9,100</div>
-          </div>
+          </button>
           <div>
             <div class="text-[11px] text-[#6B7280]">已还次数</div>
             <div id="statCount" class="num text-[15px] font-bold text-[#141518] mt-0.5">0 次</div>
@@ -402,12 +402,12 @@
         <!-- 更新负债卡 -->
         <button onclick="openDebtSheet()" class="card-sm pressable p-4 text-left flex flex-col justify-between min-h-[118px]">
           <div class="flex items-center justify-between w-full">
-            <span class="text-[12px] font-medium text-[#6B7280]">当前负债</span>
-            <span class="text-[11px] font-semibold text-[#141518]/50 bg-[#F2F3F6] px-2 py-0.5 rounded-full">更新</span>
+            <span class="text-[12px] font-medium text-[#6B7280]">总负债</span>
+            <span class="text-[11px] font-semibold text-[#141518]/60 bg-[#F2F3F6] px-2 py-0.5 rounded-full">修改</span>
           </div>
           <div class="mt-3">
             <div id="cardDebtVal" class="num text-[21px] font-bold text-[#141518] tracking-tight">¥9,100</div>
-            <div id="cardDebtSub" class="text-[11px] text-[#6B7280] mt-1 truncate">2 笔明细汇总</div>
+            <div id="cardDebtSub" class="text-[11px] text-[#6B7280] mt-1 truncate">点击直接修改总负债</div>
           </div>
         </button>
 
@@ -506,48 +506,53 @@
     </div>
   </div>
 
-  <!-- ==================== 抽屉 2：管理与更新负债 ==================== -->
+  <!-- ==================== 抽屉 2：直接修改总负债（自动算增减） ==================== -->
   <div id="debtSheet" class="sheet-backdrop" onclick="backdropClose(event, 'debtSheet')">
     <div class="sheet-panel space-y-4">
       <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-[18px] font-bold text-[#141518]">更新负债明细</h3>
-          <p class="text-[12px] text-[#6B7280] mt-0.5">可拆成多笔管理，或直接修改总负债</p>
+          <h3 class="text-[18px] font-bold text-[#141518]">更新总负债</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">直接修改最新总负债，自动计算增加或减少了多少</p>
         </div>
         <button onclick="closeSheet('debtSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
-      <!-- 总览条 -->
-      <div class="p-3.5 rounded-[16px] bg-[#F4F5F7] flex items-center justify-between">
-        <span class="text-[13px] font-medium text-[#6B7280]">当前总负债</span>
-        <span id="debtSheetTotal" class="num text-[18px] font-extrabold text-[#141518]">¥9,100</span>
-      </div>
-
-      <!-- 明细列表 -->
-      <div id="debtItemsList" class="space-y-2.5"></div>
-
-      <!-- 若无明细时的直接总额输入 -->
-      <div id="manualDebtWrap" class="hidden p-3.5 rounded-[16px] bg-[#F4F5F7] flex items-center justify-between gap-3">
-        <span class="text-[14px] font-medium text-[#141518]">总负债金额</span>
-        <div class="flex items-center gap-1 bg-white rounded-[12px] px-3 h-10 border border-black/[0.06]">
-          <span class="text-xs text-[#6B7280]">¥</span>
-          <input id="manualTotalDebtInput" type="number" inputmode="decimal" min="0" step="1"
-            oninput="updateManualDebt(this.value)"
-            class="num w-24 text-right font-bold text-[#141518] bg-transparent focus:outline-none" />
+      <!-- 直接编辑总负债输入区 -->
+      <div class="rounded-[22px] bg-[#F4F5F7] p-4 space-y-3">
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="text-[#6B7280]">最新总负债金额</span>
+          <span id="debtSheetCurrentHint" class="num text-[#9CA3AF]">当前 ¥9,100</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[24px] font-bold text-[#141518]/50">¥</span>
+          <input id="debtTotalInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"
+            oninput="updateDebtDeltaPreview()"
+            class="num w-full text-[34px] font-extrabold text-[#141518] bg-transparent focus:outline-none leading-tight" />
+        </div>
+        <!-- 实时增减差额结果条 -->
+        <div id="debtDeltaBanner" class="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 text-[12px]">
+          <span id="debtDeltaBadge" class="text-[#6B7280]">修改上方数字，自动算出增减变化</span>
+          <span id="debtAfterRemHint" class="num font-semibold text-[#6B7280]"></span>
         </div>
       </div>
 
-      <!-- 新增一笔负债 -->
-      <div class="pt-2 border-t border-black/[0.06] space-y-2.5">
-        <div class="text-[12px] font-semibold text-[#6B7280]">新增一笔负债</div>
-        <div class="flex items-center gap-2">
-          <input id="newDebtName" type="text" placeholder="名称（如：花呗、信用卡）"
-            class="flex-1 min-w-0 h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
-          <input id="newDebtAmount" type="number" inputmode="decimal" min="0" placeholder="金额"
-            class="num w-28 h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
-          <button onclick="addDebtItem()" class="pressable h-11 px-4 rounded-[14px] bg-[#141518] text-white text-[14px] font-semibold shrink-0">添加</button>
+      <!-- 备注与确认按钮 -->
+      <input id="debtChangeNoteInput" type="text" maxlength="36" placeholder="变动说明（可选，如：新出账单、利息调整）"
+        class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#141518]/15" />
+
+      <button id="confirmDebtUpdateBtn" onclick="confirmDebtUpdate()"
+        class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px] disabled:opacity-40">
+        确认更新总负债
+      </button>
+
+      <!-- 最近负债变动记录 -->
+      <div id="debtChangesSection" class="pt-3 border-t border-black/[0.06] space-y-2.5 hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] font-semibold text-[#6B7280]">负债变动记录</span>
+          <span id="debtTotalDeltaBadge" class="num text-[11px] font-semibold"></span>
         </div>
+        <div id="debtChangesList" class="space-y-2"></div>
       </div>
     </div>
   </div>
@@ -626,8 +631,8 @@
         <div class="text-[12px] font-semibold text-[#6B7280]">一键智能拆分方案</div>
         <div class="grid grid-cols-3 gap-2">
           <button onclick="autoSplitMilestones('snowball')" class="pressable p-3 rounded-[16px] bg-[#F4F5F7] text-left">
-            <div class="text-[13px] font-bold text-[#141518]">雪球击破</div>
-            <div class="text-[11px] text-[#6B7280] mt-0.5">按负债从小到大</div>
+            <div class="text-[13px] font-bold text-[#141518]">阶梯递增</div>
+            <div class="text-[11px] text-[#6B7280] mt-0.5">先小后大拿首胜</div>
           </button>
           <button onclick="autoSplitMilestones('step1000')" class="pressable p-3 rounded-[16px] bg-[#F4F5F7] text-left">
             <div class="text-[13px] font-bold text-[#141518]">每 ¥1,000</div>
@@ -822,76 +827,62 @@
       return `${y}-${m}-${day} ${hh}:${mm}`;
     }
 
-    function buildSnowballMilestones(debtItems, fallbackTotal) {
-      const items = (debtItems || [])
-        .map(d => ({ name: d.name, amount: Math.max(0, Number(d.amount) || 0) }))
-        .filter(d => d.amount > 0)
-        .sort((a, b) => a.amount - b.amount);
-
-      if (items.length >= 2) {
-        // 如果最大单笔比较大，拆得更有节奏感
-        const result = [];
-        items.forEach((it, idx) => {
-          if (it.amount >= 5000 && items.length <= 2) {
-            const half = Math.round(it.amount / 2 / 100) * 100;
-            result.push({
-              id: `ms_${Date.now()}_${idx}_a`,
-              title: `${it.name} · 攻克过半`,
-              amount: half,
-              reward: '给自己买杯喜欢的饮品'
-            });
-            result.push({
-              id: `ms_${Date.now()}_${idx}_b`,
-              title: `彻底结清 ${it.name}`,
-              amount: round2(it.amount - half),
-              reward: '好好庆祝，轻装上岸'
-            });
-          } else {
-            result.push({
-              id: `ms_${Date.now()}_${idx}`,
-              title: `结清 ${it.name}`,
-              amount: round2(it.amount),
-              reward: idx === 0 ? '拿下首胜，奖励顿好吃的' : '阶段清空，放松一下'
-            });
-          }
-        });
-        return result;
-      }
-
-      const total = items.length === 1 ? items[0].amount : Math.max(0, Number(fallbackTotal) || 0);
+    function buildLadderMilestones(totalDebt) {
+      const total = round2(Math.max(0, Number(totalDebt) || 0));
       if (total <= 0) return [];
-      const count = total <= 3000 ? 3 : 4;
-      const base = Math.floor(total / count / 100) * 100 || Math.floor(total / count);
+      const ratios = total <= 3000 ? [0.25, 0.35, 0.40] : [0.15, 0.25, 0.30, 0.30];
+      const names = ratios.length === 3
+        ? ['破冰首胜', '稳步过半', '彻底清零']
+        : ['破冰首胜', '起势加速', '跨过半程', '彻底清零'];
+      const rewards = ratios.length === 3
+        ? ['拿下首胜，买杯喜欢的饮品', '过半了，奖励顿好吃的', '轻装上岸，好好庆祝']
+        : ['拿下首胜，买杯喜欢的饮品', '状态在线，放松一下', '过半了，奖励顿好吃的', '轻装上岸，好好庆祝'];
+
       const list = [];
-      let sum = 0;
-      const names = ['破冰启程', '渐入佳境', '过半冲刺', '最终清零'];
-      for (let i = 0; i < count; i++) {
-        const amt = i === count - 1 ? round2(total - sum) : base;
-        sum = round2(sum + amt);
-        list.push({
-          id: `ms_init_${i}`,
-          title: names[i] || `第 ${i + 1} 阶段`,
-          amount: amt,
-          reward: i === count - 1 ? '彻底清零，开启攒钱新篇' : ''
-        });
+      let acc = 0;
+      for (let i = 0; i < ratios.length; i++) {
+        let amt;
+        if (i === ratios.length - 1) {
+          amt = round2(Math.max(0, total - acc));
+        } else {
+          const raw = total * ratios[i];
+          amt = total >= 1000 ? Math.max(100, Math.round(raw / 100) * 100) : Math.max(1, Math.round(raw));
+          if (acc + amt >= total) amt = round2(Math.max(1, total - acc));
+        }
+        acc = round2(acc + amt);
+        if (amt > 0) {
+          list.push({
+            id: `ms_lad_${Date.now()}_${i}`,
+            title: names[i] || `第 ${i + 1} 阶段`,
+            amount: amt,
+            reward: rewards[i] || ''
+          });
+        }
       }
       return list;
     }
 
     function getDefaultState() {
-      const debtItems = [
-        { id: 'd1', name: '信用账单 / 白条', amount: 8000 },
-        { id: 'd2', name: '其他待还', amount: 1100 }
-      ];
+      const totalDebt = 9100;
       return {
-        manualTotalDebt: 9100,
-        debtItems,
+        totalDebt,
+        debtChanges: [],
         cashOnHand: 3900,
         cashReserve: 2000,
         soundEnabled: true,
-        milestones: buildSnowballMilestones(debtItems, 9100),
+        milestones: buildLadderMilestones(totalDebt),
         repayments: []
       };
+    }
+
+    function deriveTotalDebtFromLegacy(obj) {
+      if (typeof obj.totalDebt === 'number' && !Number.isNaN(obj.totalDebt)) {
+        return round2(Math.max(0, obj.totalDebt));
+      }
+      if (Array.isArray(obj.debtItems) && obj.debtItems.length > 0) {
+        return round2(obj.debtItems.reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0));
+      }
+      return round2(Math.max(0, Number(obj.manualTotalDebt) || 9100));
     }
 
     function loadState() {
@@ -899,14 +890,19 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return { ...getDefaultState(), ...parsed };
+          const totalDebt = deriveTotalDebtFromLegacy(parsed);
+          return {
+            ...getDefaultState(),
+            ...parsed,
+            totalDebt,
+            debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : []
+          };
         }
         // 尝试从旧版 v3 静默迁移用户的负债、资金和历史还款记录
         const legacyRaw = localStorage.getItem(LEGACY_KEY);
         if (legacyRaw) {
           const old = JSON.parse(legacyRaw);
-          const debtItems = Array.isArray(old.debtItems) ? old.debtItems : getDefaultState().debtItems;
-          const manualTotalDebt = Number(old.manualTotalDebt) || 9100;
+          const totalDebt = deriveTotalDebtFromLegacy(old);
           const repayments = Array.isArray(old.records)
             ? old.records
                 .filter(r => r.type === 'repayment')
@@ -919,12 +915,12 @@
                 }))
             : [];
           const migrated = {
-            manualTotalDebt,
-            debtItems,
+            totalDebt,
+            debtChanges: [],
             cashOnHand: Number(old.cashOnHand ?? 3900),
             cashReserve: Number(old.cashReserve ?? 2000),
             soundEnabled: true,
-            milestones: buildSnowballMilestones(debtItems, manualTotalDebt),
+            milestones: buildLadderMilestones(totalDebt),
             repayments
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
@@ -950,10 +946,10 @@
 
     // ==================== 核心财务与里程碑计算 ====================
     function getStats() {
-      const hasItems = Array.isArray(state.debtItems) && state.debtItems.length > 0;
-      const totalDebt = hasItems
-        ? round2(state.debtItems.reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0))
-        : round2(Math.max(0, Number(state.manualTotalDebt) || 0));
+      const totalDebt = round2(Math.max(0, Number(state.totalDebt) || 0));
+      const debtChanges = Array.isArray(state.debtChanges) ? state.debtChanges : [];
+      const latestDebtChange = debtChanges.length > 0 ? debtChanges[debtChanges.length - 1] : null;
+      const totalDebtDelta = round2(debtChanges.reduce((s, c) => s + (Number(c.delta) || 0), 0));
 
       const paid = round2(
         (state.repayments || []).reduce((s, r) => s + Math.max(0, Number(r.amount) || 0), 0)
@@ -984,8 +980,9 @@
       const completedCount = milestones.filter(m => m.done).length;
 
       return {
-        hasItems,
         totalDebt,
+        latestDebtChange,
+        totalDebtDelta,
         paid,
         remaining,
         percent,
@@ -1094,9 +1091,20 @@
 
       // 3. 负债与目前资金双卡
       document.getElementById('cardDebtVal').textContent = `¥${formatMoney(s.totalDebt)}`;
-      document.getElementById('cardDebtSub').textContent = s.hasItems
-        ? `${state.debtItems.length} 笔负债 · 剩 ¥${formatMoney(s.remaining)}`
-        : `剩余待还 ¥${formatMoney(s.remaining)}`;
+      const debtSubEl = document.getElementById('cardDebtSub');
+      if (s.latestDebtChange) {
+        const d = s.latestDebtChange.delta;
+        if (d > 0) {
+          debtSubEl.className = 'num text-[11px] font-semibold text-[#D97706] mt-1 truncate';
+          debtSubEl.textContent = `上次增加 +¥${formatMoney(d)}`;
+        } else {
+          debtSubEl.className = 'num text-[11px] font-semibold text-[#059669] mt-1 truncate';
+          debtSubEl.textContent = `上次减少 -¥${formatMoney(Math.abs(d))}`;
+        }
+      } else {
+        debtSubEl.className = 'text-[11px] text-[#6B7280] mt-1 truncate';
+        debtSubEl.textContent = `剩余待还 ¥${formatMoney(s.remaining)}`;
+      }
 
       document.getElementById('cardCashVal').textContent = `¥${formatMoney(s.cashOnHand)}`;
       document.getElementById('cardCashSub').textContent = s.cashReserve > 0
@@ -1557,88 +1565,138 @@
       requestAnimationFrame(frame);
     }
 
-    // ==================== 负债管理抽屉 ====================
+    // ==================== 直接修改总负债抽屉（自动算增减） ====================
     function openDebtSheet() {
-      renderDebtSheet();
+      const s = getStats();
+      document.getElementById('debtSheetCurrentHint').textContent = `当前 ¥${formatMoney(s.totalDebt)}`;
+      document.getElementById('debtTotalInput').value = s.totalDebt;
+      document.getElementById('debtChangeNoteInput').value = '';
+      updateDebtDeltaPreview();
+      renderDebtChanges();
       openSheet('debtSheet');
     }
 
-    function renderDebtSheet() {
+    function updateDebtDeltaPreview() {
       const s = getStats();
-      document.getElementById('debtSheetTotal').textContent = `¥${formatMoney(s.totalDebt)}`;
+      const raw = document.getElementById('debtTotalInput').value;
+      const nextTotal = raw === '' ? s.totalDebt : round2(Math.max(0, Number(raw) || 0));
+      const delta = round2(nextTotal - s.totalDebt);
+      const nextRem = round2(Math.max(0, nextTotal - s.paid));
 
-      const listEl = document.getElementById('debtItemsList');
-      const manualWrap = document.getElementById('manualDebtWrap');
+      const badge = document.getElementById('debtDeltaBadge');
+      const remHint = document.getElementById('debtAfterRemHint');
+      const btn = document.getElementById('confirmDebtUpdateBtn');
 
-      if (!s.hasItems) {
-        listEl.innerHTML = '';
-        manualWrap.classList.remove('hidden');
-        document.getElementById('manualTotalDebtInput').value = state.manualTotalDebt;
+      if (raw === '' || delta === 0) {
+        badge.className = 'text-[#6B7280]';
+        badge.textContent = '修改上方数字，自动算出增减变化';
+        remHint.textContent = '';
+        btn.disabled = true;
+        btn.textContent = '总负债未变化';
+      } else if (delta > 0) {
+        badge.className = 'num inline-flex items-center px-2.5 py-1 rounded-full bg-[#F59E0B]/[0.14] text-[#B45309] font-bold';
+        badge.textContent = `增加了 +¥${formatMoney(delta)}`;
+        remHint.textContent = `剩余将变为 ¥${formatMoney(nextRem)}`;
+        btn.disabled = false;
+        btn.textContent = `确认更新 · 负债增加 +¥${formatMoney(delta)}`;
       } else {
-        manualWrap.classList.add('hidden');
-        listEl.innerHTML = state.debtItems.map(item => `
-          <div class="flex items-center gap-2 p-2.5 rounded-[16px] bg-[#F4F5F7]">
-            <input type="text" value="${escapeHtml(item.name)}"
-              oninput="updateDebtItem('${item.id}', 'name', this.value)"
-              class="flex-1 min-w-0 font-medium text-[#141518] bg-transparent focus:outline-none px-1.5" />
-            <div class="flex items-center gap-1 bg-white rounded-[12px] px-2.5 h-10 shrink-0 border border-black/[0.06]">
-              <span class="text-xs text-[#6B7280]">¥</span>
-              <input type="number" inputmode="decimal" min="0" step="1" value="${item.amount}"
-                oninput="updateDebtItem('${item.id}', 'amount', this.value)"
-                class="num w-20 text-right font-bold text-[#141518] bg-transparent focus:outline-none" />
-            </div>
-            <button onclick="deleteDebtItem('${item.id}')" class="w-9 h-9 rounded-[10px] flex items-center justify-center text-[#9CA3AF] active:text-[#EF4444]" aria-label="删除">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-          </div>
-        `).join('');
+        const dec = Math.abs(delta);
+        badge.className = 'num inline-flex items-center px-2.5 py-1 rounded-full bg-[#10B981]/[0.14] text-[#059669] font-bold';
+        badge.textContent = `减少了 -¥${formatMoney(dec)}`;
+        remHint.textContent = `剩余将变为 ¥${formatMoney(nextRem)}`;
+        btn.disabled = false;
+        btn.textContent = `确认更新 · 负债减少 -¥${formatMoney(dec)}`;
       }
     }
 
-    function updateDebtItem(id, field, val) {
-      const item = state.debtItems.find(d => d.id === id);
-      if (!item) return;
-      item[field] = field === 'amount' ? Math.max(0, Number(val) || 0) : val;
-      saveState();
+    function confirmDebtUpdate() {
       const s = getStats();
-      document.getElementById('debtSheetTotal').textContent = `¥${formatMoney(s.totalDebt)}`;
-      renderAll();
-    }
-
-    function updateManualDebt(val) {
-      state.manualTotalDebt = Math.max(0, Number(val) || 0);
-      saveState();
-      const s = getStats();
-      document.getElementById('debtSheetTotal').textContent = `¥${formatMoney(s.totalDebt)}`;
-      renderAll();
-    }
-
-    function addDebtItem() {
-      const nameEl = document.getElementById('newDebtName');
-      const amtEl = document.getElementById('newDebtAmount');
-      const name = nameEl.value.trim() || '新负债';
-      const amount = round2(Math.max(0, Number(amtEl.value) || 0));
-      if (amount <= 0) {
-        showToast('请输入大于 0 的负债金额');
+      const raw = document.getElementById('debtTotalInput').value;
+      if (raw === '') return;
+      const nextTotal = round2(Math.max(0, Number(raw) || 0));
+      const delta = round2(nextTotal - s.totalDebt);
+      if (delta === 0) {
+        closeSheet('debtSheet');
         return;
       }
-      state.debtItems.push({ id: `d_${Date.now()}`, name, amount });
-      nameEl.value = '';
-      amtEl.value = '';
+
+      const note = document.getElementById('debtChangeNoteInput').value.trim();
+      if (!Array.isArray(state.debtChanges)) state.debtChanges = [];
+      state.debtChanges.push({
+        id: `dc_${Date.now()}`,
+        before: s.totalDebt,
+        after: nextTotal,
+        delta,
+        note: note || (delta > 0 ? '新增负债' : '调减负债'),
+        date: getNowTimeStr()
+      });
+      state.totalDebt = nextTotal;
       saveState();
-      renderDebtSheet();
-      renderAll();
-      showToast('已添加负债');
+      closeSheet('debtSheet');
+      renderAll(true);
+
+      if (delta > 0) {
+        showToast(`总负债已更新：增加了 +¥${formatMoney(delta)}`);
+      } else {
+        showToast(`总负债已更新：减少了 -¥${formatMoney(Math.abs(delta))}`);
+      }
     }
 
-    function deleteDebtItem(id) {
-      state.debtItems = state.debtItems.filter(d => d.id !== id);
-      if (state.debtItems.length === 0) {
-        state.manualTotalDebt = 0;
+    function renderDebtChanges() {
+      const s = getStats();
+      const section = document.getElementById('debtChangesSection');
+      const list = document.getElementById('debtChangesList');
+      const totalBadge = document.getElementById('debtTotalDeltaBadge');
+      const changes = [...(state.debtChanges || [])].reverse();
+
+      if (changes.length === 0) {
+        section.classList.add('hidden');
+        return;
       }
+      section.classList.remove('hidden');
+
+      if (s.totalDebtDelta > 0) {
+        totalBadge.className = 'num text-[11px] font-semibold text-[#D97706]';
+        totalBadge.textContent = `累计净变动 +¥${formatMoney(s.totalDebtDelta)}`;
+      } else if (s.totalDebtDelta < 0) {
+        totalBadge.className = 'num text-[11px] font-semibold text-[#059669]';
+        totalBadge.textContent = `累计净变动 -¥${formatMoney(Math.abs(s.totalDebtDelta))}`;
+      } else {
+        totalBadge.className = 'num text-[11px] font-semibold text-[#6B7280]';
+        totalBadge.textContent = '累计净变动 ¥0';
+      }
+
+      list.innerHTML = changes.slice(0, 6).map((c, idx) => {
+        const isUp = c.delta > 0;
+        return `
+          <div class="p-3 rounded-[14px] bg-[#F4F5F7] flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[13px] font-semibold text-[#141518] truncate">${escapeHtml(c.note)}</span>
+                <span class="num text-[11px] text-[#6B7280]">¥${formatMoney(c.before)} → ¥${formatMoney(c.after)}</span>
+              </div>
+              <div class="text-[11px] text-[#9CA3AF] num mt-0.5">${escapeHtml(c.date)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="num text-[13px] font-bold ${isUp ? 'text-[#D97706]' : 'text-[#059669]'}">
+                ${isUp ? `+¥${formatMoney(c.delta)}` : `-¥${formatMoney(Math.abs(c.delta))}`}
+              </span>
+              ${idx === 0 ? `<button onclick="undoLatestDebtChange('${c.id}')" class="px-2 h-7 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] border border-black/[0.06]">撤销</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function undoLatestDebtChange(id) {
+      const changes = state.debtChanges || [];
+      if (changes.length === 0 || changes[changes.length - 1].id !== id) return;
+      const last = changes.pop();
+      state.totalDebt = round2(Math.max(0, Number(last.before) || 0));
       saveState();
-      renderDebtSheet();
-      renderAll();
+      openDebtSheet();
+      renderAll(true);
+      showToast(`已撤销变动，总负债恢复为 ¥${formatMoney(state.totalDebt)}`);
     }
 
     // ==================== 目前资金管理抽屉 ====================
@@ -1720,7 +1778,7 @@
       }
 
       if (mode === 'snowball') {
-        state.milestones = buildSnowballMilestones(state.debtItems, s.totalDebt);
+        state.milestones = buildLadderMilestones(s.totalDebt);
       } else if (mode === 'step1000') {
         const step = s.totalDebt > 20000 ? 2000 : 1000;
         const count = Math.max(1, Math.ceil(s.totalDebt / step));
@@ -1871,7 +1929,12 @@
       try {
         const parsed = JSON.parse(raw);
         if (typeof parsed !== 'object' || !parsed) throw new Error('invalid');
-        state = { ...getDefaultState(), ...parsed };
+        state = {
+          ...getDefaultState(),
+          ...parsed,
+          totalDebt: deriveTotalDebtFromLegacy(parsed),
+          debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : []
+        };
         saveState();
         closeSheet('settingsSheet');
         renderAll();
