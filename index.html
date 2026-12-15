@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="清债记账" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png?v=2" />
-  <title>清零 · 积蓄</title>
+  <title>清零 · 积蓄 · 减重</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -306,8 +306,8 @@
         </div>
       </div>
 
-      <!-- 清零 / 积蓄 原生分段切换 -->
-      <div class="grid grid-cols-2 p-1 rounded-[16px] bg-[#E8EAEF]/90 border border-black/[0.04]">
+      <!-- 清零 / 积蓄 / 减重 原生分段切换 -->
+      <div class="grid grid-cols-3 p-1 rounded-[16px] bg-[#E8EAEF]/90 border border-black/[0.04]">
         <button id="tabBtnDebt" type="button" onclick="switchView('debt')"
           class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs">
           <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
@@ -317,6 +317,11 @@
           class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]">
           <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
           <span>积蓄</span>
+        </button>
+        <button id="tabBtnWeight" type="button" onclick="switchView('weight')"
+          class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#EA580C]"></span>
+          <span>减重</span>
         </button>
       </div>
     </header>
@@ -480,7 +485,26 @@
 
       <!-- ==================== 视图 B：积蓄（多项目独立存钱 · 仅手头资金共通） ==================== -->
       <div id="savingsView" class="hidden space-y-4">
-        <!-- 多项目横向切换胶囊栏 -->
+        <!-- 总积蓄汇总卡（汇总所有进行中 + 已归档项目已存金额） -->
+        <section id="totalSavingsCard" class="rounded-[24px] bg-[#141518] text-white p-5 relative overflow-hidden shadow-[0_10px_28px_rgba(20,21,24,0.16)]">
+          <div class="pointer-events-none absolute -right-10 -top-12 w-40 h-40 rounded-full bg-[#2563EB]/25 blur-2xl"></div>
+          <div class="relative flex items-start justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-medium text-white/60 tracking-wide">总积蓄 · 汇总全部项目</div>
+              <div class="mt-1.5 flex items-baseline gap-1">
+                <span class="text-[16px] font-semibold text-white/60">¥</span>
+                <span id="totalSavingsVal" class="num text-[30px] font-extrabold tracking-tight leading-none">0</span>
+              </div>
+              <div id="totalSavingsSub" class="num text-[11px] text-white/60 mt-2">进行中 1 项 · 已归档 0 项 · 总目标 ¥50,000</div>
+            </div>
+            <button id="openWithdrawBtn" type="button" onclick="openWithdrawSheet()"
+              class="pressable shrink-0 h-9 px-3.5 rounded-full bg-white/15 hover:bg-white/20 text-white text-[12px] font-semibold border border-white/10">
+              取用存款
+            </button>
+          </div>
+        </section>
+
+        <!-- 多项目横向切换胶囊栏（含已归档切换） -->
         <div class="space-y-2">
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             <div id="savingsProjectChips" class="flex items-center gap-2 shrink-0"></div>
@@ -489,12 +513,13 @@
               <span>+</span>
               <span>新建项目</span>
             </button>
+            <button id="toggleArchivedChipBtn" type="button" onclick="toggleArchivedProjects()"
+              class="hidden pressable shrink-0 h-9 px-3.5 rounded-full bg-[#F2F3F6] text-[12px] font-semibold text-[#6B7280] flex items-center gap-1">
+              <span id="toggleArchivedChipText">已归档 (0)</span>
+            </button>
           </div>
-          <!-- 多项目汇总条（>=2个项目时显示） -->
-          <div id="savingsAllSummaryBar" class="hidden px-3.5 py-2 rounded-[14px] bg-white/80 border border-black/[0.04] flex items-center justify-between text-[11px]">
-            <span id="savingsAllSummaryLeft" class="text-[#6B7280]">共 2 个积蓄项目</span>
-            <span id="savingsAllSummaryRight" class="num font-semibold text-[#141518]">合计已攒 ¥0 / ¥50,000</span>
-          </div>
+          <!-- 已归档项目展开列表 -->
+          <div id="archivedProjectsBar" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5"></div>
         </div>
 
         <!-- 当前项目存钱英雄卡：精密圆形进度环 -->
@@ -502,13 +527,22 @@
           <div id="savingsAmbientGlow" class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-[#2563EB]/[0.06] blur-3xl"></div>
 
           <!-- 当前项目标识栏 -->
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-2 gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span id="savingsActiveDot" class="w-2 h-2 rounded-full bg-[#2563EB] shrink-0"></span>
               <span id="savingsSectionTitle" class="text-[14px] font-bold text-[#141518] truncate">安全垫</span>
+              <span id="savingsArchivedBadge" class="hidden shrink-0 px-2 py-0.5 rounded-full bg-[#141518]/10 text-[#6B7280] text-[10px] font-semibold">已归档</span>
             </div>
             <button type="button" onclick="openSavingsTargetSheet()" class="pressable text-[11px] font-semibold text-[#6B7280] bg-[#F2F3F6] px-2.5 py-1 rounded-full shrink-0">
               管理项目
+            </button>
+          </div>
+
+          <!-- 已归档提示横幅 -->
+          <div id="savingsArchivedBanner" class="hidden mb-3 px-3.5 py-2.5 rounded-[14px] bg-[#F4F5F7] flex items-center justify-between gap-2 text-[12px]">
+            <span class="text-[#6B7280]">该项目已归档封存</span>
+            <button type="button" onclick="toggleArchiveActiveProject()" class="pressable px-2.5 py-1 rounded-full bg-[#141518] text-white text-[11px] font-semibold">
+              恢复进行中
             </button>
           </div>
 
@@ -630,6 +664,139 @@
             <button onclick="openSheet('savingsHistorySheet')" class="text-[12px] font-medium text-[#6B7280]">查看全部</button>
           </div>
           <div id="recentSavingsHistoryList" class="space-y-2.5"></div>
+        </section>
+      </div>
+
+      <!-- ==================== 视图 C：减重（上面进度与倒计时，下面趋势表） ==================== -->
+      <div id="weightView" class="hidden space-y-4">
+        <!-- 1. 减重进度与倒计时英雄卡 -->
+        <section class="card px-5 pt-5 pb-5 relative overflow-hidden">
+          <div class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-[#EA580C]/[0.07] blur-3xl"></div>
+
+          <!-- 顶部目标摘要与设定按钮 -->
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-[#EA580C] shrink-0"></span>
+              <span id="weightGoalRouteText" class="num text-[13px] font-semibold text-[#6B7280] truncate">70.0 → 62.0 kg</span>
+            </div>
+            <button type="button" onclick="openWeightGoalSheet()" class="pressable text-[11px] font-semibold text-[#EA580C] bg-[#EA580C]/[0.1] px-2.5 py-1 rounded-full shrink-0">
+              设定目标
+            </button>
+          </div>
+
+          <!-- 精密圆形进度环 -->
+          <div class="relative w-[244px] h-[244px] mx-auto flex items-center justify-center">
+            <svg id="weightRingSvg" class="w-full h-full" viewBox="0 0 244 244">
+              <defs>
+                <linearGradient id="coralArc" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FB923C" />
+                  <stop offset="55%" stop-color="#EA580C" />
+                  <stop offset="100%" stop-color="#C2410C" />
+                </linearGradient>
+                <filter id="coralGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#EA580C" flood-opacity="0.28" />
+                </filter>
+              </defs>
+
+              <g id="weightRingTicks" opacity="0.55"></g>
+              <circle cx="122" cy="122" r="96" fill="none" stroke="#ECEEF2" stroke-width="15" />
+              <circle id="weightRingProgressArc"
+                class="ring-progress"
+                cx="122" cy="122" r="96"
+                fill="none"
+                stroke="url(#coralArc)"
+                stroke-width="15"
+                stroke-linecap="round"
+                stroke-dasharray="603.19"
+                stroke-dashoffset="603.19"
+                transform="rotate(-90 122 122)"
+                filter="url(#coralGlow)" />
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <span id="weightRingLabel" class="text-[11px] font-medium tracking-[0.08em] text-[#6B7280] uppercase">当前体重</span>
+              <div class="mt-1 flex items-baseline justify-center gap-1">
+                <span id="weightHeroVal" class="num text-[36px] font-extrabold tracking-tight text-[#141518] leading-none">70.0</span>
+                <span id="weightHeroUnit" class="text-[14px] font-semibold text-[#6B7280]">kg</span>
+              </div>
+              <div class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EA580C]/[0.1] text-[#C2410C]">
+                <span id="weightHeroPercent" class="num text-[12px] font-bold">0.0%</span>
+                <span class="text-[11px] font-medium opacity-80">已完成</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 环下核心指标：已减 / 距目标 / 倒计时 -->
+          <div class="mt-4 pt-4 border-t border-black/[0.05] grid grid-cols-3 gap-2 text-center">
+            <div>
+              <div class="text-[11px] text-[#6B7280]">已减掉</div>
+              <div id="weightStatLost" class="num text-[15px] font-bold text-[#059669] mt-0.5">0.0 kg</div>
+            </div>
+            <button type="button" onclick="openWeightGoalSheet()" class="border-x border-black/[0.05] pressable">
+              <div class="text-[11px] text-[#6B7280]">距目标还差</div>
+              <div id="weightStatLeft" class="num text-[15px] font-bold text-[#141518] mt-0.5">8.0 kg</div>
+            </button>
+            <button type="button" onclick="openWeightGoalSheet()" class="pressable">
+              <div class="text-[11px] text-[#6B7280]">倒计时</div>
+              <div id="weightStatCountdown" class="num text-[15px] font-bold text-[#EA580C] mt-0.5">90 天</div>
+            </button>
+          </div>
+
+          <!-- 目标日期与节奏建议条 -->
+          <div class="mt-3 px-3.5 py-2.5 rounded-[14px] bg-[#F4F5F7] flex items-center justify-between text-[11px] text-[#6B7280]">
+            <span id="weightTargetDateLabel" class="num">目标完成日：2027-03-15</span>
+            <span id="weightPaceLabel" class="num font-semibold text-[#141518]">约每周 -0.62 kg</span>
+          </div>
+
+          <!-- 主按钮：记录今日体重 -->
+          <button id="mainLogWeightBtn" onclick="openLogWeightSheet()"
+            class="pressable mt-4 w-full h-[54px] rounded-[18px] bg-[#141518] text-white font-semibold text-[16px] flex items-center justify-center gap-2.5 shadow-[0_10px_24px_rgba(20,21,24,0.18)]">
+            <span class="w-2 h-2 rounded-full bg-[#FB923C]"></span>
+            <span id="mainLogWeightBtnText">记录今日体重</span>
+          </button>
+        </section>
+
+        <!-- 2. 体重趋势表（核心趋势区） -->
+        <section class="card p-5 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-[15px] font-bold text-[#141518]">体重趋势</h2>
+              <p id="weightChartReadout" class="num text-[12px] text-[#6B7280] mt-0.5">点击曲线上的节点可查看当日详情</p>
+            </div>
+            <div class="inline-flex items-center p-0.5 rounded-full bg-[#F2F3F6] text-[11px] font-semibold shrink-0">
+              <button id="wRange7" type="button" onclick="setWeightRange('7d')" class="px-2.5 py-1 rounded-full transition">7天</button>
+              <button id="wRange30" type="button" onclick="setWeightRange('30d')" class="px-2.5 py-1 rounded-full transition bg-white text-[#141518] shadow-xs">30天</button>
+              <button id="wRangeAll" type="button" onclick="setWeightRange('all')" class="px-2.5 py-1 rounded-full transition">全部</button>
+            </div>
+          </div>
+
+          <!-- 交互式 SVG 趋势图容器 -->
+          <div id="weightTrendChartBox" class="w-full rounded-[18px] bg-[#F8F9FB] border border-black/[0.04] p-3"></div>
+
+          <!-- 区间极值摘要 -->
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+            <div class="rounded-[14px] bg-[#F4F5F7] py-2.5 px-2">
+              <div class="text-[11px] text-[#6B7280]">区间最高</div>
+              <div id="weightRangeMax" class="num text-[14px] font-bold text-[#141518] mt-0.5">--</div>
+            </div>
+            <div class="rounded-[14px] bg-[#F4F5F7] py-2.5 px-2">
+              <div class="text-[11px] text-[#6B7280]">区间最低</div>
+              <div id="weightRangeMin" class="num text-[14px] font-bold text-[#059669] mt-0.5">--</div>
+            </div>
+            <div class="rounded-[14px] bg-[#F4F5F7] py-2.5 px-2">
+              <div class="text-[11px] text-[#6B7280]">区间变化</div>
+              <div id="weightRangeDelta" class="num text-[14px] font-bold text-[#EA580C] mt-0.5">--</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 近期每日体重记录 -->
+        <section class="card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[15px] font-bold text-[#141518]">每日体重记录</h3>
+            <button onclick="openSheet('weightHistorySheet')" class="text-[12px] font-medium text-[#6B7280]">查看全部</button>
+          </div>
+          <div id="recentWeightList" class="space-y-2.5"></div>
         </section>
       </div>
 
@@ -1034,10 +1201,216 @@
         保存项目设置
       </button>
 
+      <button id="archiveSavingsProjectBtn" onclick="toggleArchiveActiveProject()"
+        class="pressable w-full h-11 rounded-[14px] bg-[#F2F3F6] text-[#141518] text-[13px] font-semibold">
+        归档此项目
+      </button>
+
       <button id="deleteSavingsProjectBtn" onclick="deleteActiveSavingsProject()"
         class="hidden pressable w-full h-11 rounded-[14px] bg-[#EF4444]/[0.08] text-[#EF4444] text-[13px] font-semibold">
         删除这个存钱项目
       </button>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 8C：存款取用（可选任意项目，含已归档） ==================== -->
+  <div id="withdrawSheet" class="sheet-backdrop" onclick="backdropClose(event, 'withdrawSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">取用存款</h3>
+          <p id="withdrawSheetSub" class="text-[12px] text-[#6B7280] mt-0.5">选择要取用的存钱项目（含已归档项目）</p>
+        </div>
+        <button onclick="closeSheet('withdrawSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- 选择取用项目 -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-semibold text-[#6B7280]">取用来源项目</div>
+        <div id="withdrawProjectChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <div id="withdrawEmptyNotice" class="hidden py-6 text-center rounded-[18px] bg-[#F4F5F7] text-[13px] text-[#9CA3AF]">
+        目前所有积蓄项目余额均为 ¥0，暂无可取用存款
+      </div>
+
+      <div id="withdrawFormWrap" class="space-y-4">
+        <div class="rounded-[22px] bg-[#F4F5F7] p-4 space-y-3">
+          <div class="flex items-center justify-between text-[12px]">
+            <span class="text-[#6B7280]">本次取用金额</span>
+            <span id="withdrawAvailHint" class="num font-semibold text-[#141518]">可取 ¥0</span>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-[24px] font-bold text-[#141518]/50">¥</span>
+            <input id="withdrawAmountInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"
+              oninput="updateWithdrawPreview()"
+              class="num w-full text-[34px] font-extrabold text-[#141518] bg-transparent focus:outline-none leading-tight" />
+          </div>
+          <div class="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 text-[12px]">
+            <span id="withdrawPreviewText" class="text-[#6B7280]">输入取用金额，预览剩余余额</span>
+            <span id="withdrawPreviewPct" class="num font-bold text-[#D97706]"></span>
+          </div>
+        </div>
+
+        <div id="withdrawQuickChips" class="flex flex-wrap gap-2"></div>
+
+        <input id="withdrawNoteInput" type="text" maxlength="40" placeholder="取用说明（可选，如：应急支出、旅行消费）"
+          class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+
+        <div class="flex items-center justify-between px-4 py-3 rounded-[16px] bg-[#F4F5F7]">
+          <div>
+            <div class="text-[14px] font-semibold text-[#141518]">同步转入目前手头资金</div>
+            <div id="withdrawCashHint" class="text-[11px] text-[#6B7280] mt-0.5">当前手头资金 ¥3,900</div>
+          </div>
+          <input id="withdrawToCashToggle" type="checkbox" class="ios-switch" checked />
+        </div>
+
+        <button id="confirmWithdrawBtn" onclick="confirmWithdraw()"
+          class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+          确认取用存款
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 8D：已归档项目取用后是否补足询问 ==================== -->
+  <div id="replenishPromptSheet" class="sheet-backdrop" onclick="backdropClose(event, 'replenishPromptSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="text-center space-y-2 pt-1">
+        <div class="w-12 h-12 mx-auto rounded-[16px] bg-[#2563EB]/[0.1] text-[#2563EB] flex items-center justify-center text-[20px] font-bold">↻</div>
+        <h3 class="text-[19px] font-bold text-[#141518]">是否开始补足这项存款？</h3>
+        <p id="replenishPromptDesc" class="text-[13px] text-[#6B7280] leading-relaxed">
+          你刚从已归档项目取用了一笔资金，当前距离原目标还有缺口。
+        </p>
+      </div>
+      <div class="rounded-[16px] bg-[#F4F5F7] p-3.5 space-y-1.5 text-[12px]">
+        <div class="flex items-center justify-between">
+          <span class="text-[#6B7280]">取用后项目余额</span>
+          <span id="replenishPromptRemain" class="num font-bold text-[#141518]">¥0</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-[#6B7280]">待补足缺口</span>
+          <span id="replenishPromptGap" class="num font-bold text-[#2563EB]">¥0</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-2.5">
+        <button id="startReplenishBtn" onclick="confirmStartReplenish()"
+          class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+          开始补足存款（取消归档）
+        </button>
+        <button onclick="keepArchivedAfterWithdraw()"
+          class="pressable w-full h-11 rounded-[14px] bg-[#F2F3F6] text-[#6B7280] font-semibold text-[14px]">
+          暂不补足，保持归档
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 11：记录每日体重 ==================== -->
+  <div id="logWeightSheet" class="sheet-backdrop" onclick="backdropClose(event, 'logWeightSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">记录每日体重</h3>
+          <p id="logWeightSub" class="text-[12px] text-[#6B7280] mt-0.5">同日重复记录将自动更新当日数据</p>
+        </div>
+        <button onclick="closeSheet('logWeightSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="flex items-center justify-between px-4 h-12 rounded-[16px] bg-[#F4F5F7]">
+        <span class="text-[13px] font-medium text-[#6B7280]">记录日期</span>
+        <input id="weightDateInput" type="date" class="num font-semibold text-[#141518] bg-transparent focus:outline-none" />
+      </div>
+
+      <div class="rounded-[22px] bg-[#F4F5F7] p-4 space-y-3">
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="text-[#6B7280]">体重数值</span>
+          <span id="logWeightUnitTag" class="font-semibold text-[#EA580C]">单位：kg</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="stepWeightInput(-0.1)" class="pressable w-11 h-11 rounded-[14px] bg-white border border-black/[0.06] text-[18px] font-bold text-[#141518] shrink-0">−</button>
+          <input id="weightValueInput" type="number" inputmode="decimal" min="20" max="500" step="0.1" placeholder="68.5"
+            oninput="updateWeightLogPreview()"
+            class="num flex-1 text-center text-[34px] font-extrabold text-[#141518] bg-transparent focus:outline-none" />
+          <button type="button" onclick="stepWeightInput(0.1)" class="pressable w-11 h-11 rounded-[14px] bg-white border border-black/[0.06] text-[18px] font-bold text-[#141518] shrink-0">+</button>
+        </div>
+        <div class="pt-3 border-t border-black/[0.06] flex items-center justify-between text-[12px]">
+          <span id="weightLogDeltaText" class="text-[#6B7280]">输入今日体重，查看较上次变化</span>
+          <span id="weightLogPctText" class="num font-bold text-[#EA580C]"></span>
+        </div>
+      </div>
+
+      <input id="weightNoteInput" type="text" maxlength="36" placeholder="备注（可选，如：早起空腹、夜跑5km）"
+        class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+
+      <button onclick="saveWeightEntry()" class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+        保存体重记录
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 12：设定减重目标与完成时间 ==================== -->
+  <div id="weightGoalSheet" class="sheet-backdrop" onclick="backdropClose(event, 'weightGoalSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">设定减重目标</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">设定目标体重与期望完成日期，自动生成倒计时</p>
+        </div>
+        <button onclick="closeSheet('weightGoalSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- 单位切换 -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="unitBtnKg" type="button" onclick="pickWeightUnit('kg')" class="pressable h-10 rounded-[12px] text-[13px] font-semibold bg-[#141518] text-white">公斤 (kg)</button>
+        <button id="unitBtnJin" type="button" onclick="pickWeightUnit('斤')" class="pressable h-10 rounded-[12px] text-[13px] font-semibold bg-[#F4F5F7] text-[#141518]">斤</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="rounded-[18px] bg-[#F4F5F7] p-3.5">
+          <div class="text-[11px] text-[#6B7280]">起始体重</div>
+          <input id="weightStartInput" type="number" inputmode="decimal" step="0.1" oninput="updateWeightGoalPreview()"
+            class="num w-full text-[24px] font-extrabold text-[#141518] bg-transparent focus:outline-none mt-1" />
+        </div>
+        <div class="rounded-[18px] bg-[#F4F5F7] p-3.5">
+          <div class="text-[11px] text-[#6B7280]">目标体重</div>
+          <input id="weightTargetInput" type="number" inputmode="decimal" step="0.1" oninput="updateWeightGoalPreview()"
+            class="num w-full text-[24px] font-extrabold text-[#EA580C] bg-transparent focus:outline-none mt-1" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-4 h-12 rounded-[16px] bg-[#F4F5F7]">
+        <span class="text-[13px] font-medium text-[#6B7280]">想要完成时间</span>
+        <input id="weightTargetDateInput" type="date" oninput="updateWeightGoalPreview()"
+          class="num font-semibold text-[#141518] bg-transparent focus:outline-none" />
+      </div>
+
+      <div id="weightGoalPreviewBar" class="px-4 py-3 rounded-[16px] bg-[#EA580C]/[0.08] text-[12px] text-[#9A3412] num font-medium">
+        目标需减 8.0 kg · 倒计时 90 天
+      </div>
+
+      <button onclick="saveWeightGoal()" class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+        保存减重目标
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 13：全部体重记录 ==================== -->
+  <div id="weightHistorySheet" class="sheet-backdrop" onclick="backdropClose(event, 'weightHistorySheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">全部体重记录</h3>
+          <p id="weightHistorySub" class="text-[12px] text-[#6B7280] mt-0.5">记录每天的变化，趋势自然清晰</p>
+        </div>
+        <button onclick="closeSheet('weightHistorySheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+      <div id="fullWeightHistoryList" class="space-y-2.5"></div>
     </div>
   </div>
 
@@ -1218,6 +1591,10 @@
       '细水长流，你正在把理想的数字变成现实。'
     ];
 
+    function round1(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 10) / 10;
+    }
+
     function round2(n) {
       return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
     }
@@ -1331,6 +1708,27 @@
       return SAVINGS_THEMES[colorKey] || SAVINGS_THEMES.blue;
     }
 
+    function getTodayDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getOffsetDateStr(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDefaultWeightState() {
+      return {
+        unit: 'kg',
+        startWeight: 70.0,
+        targetWeight: 62.0,
+        targetDate: getOffsetDateStr(90),
+        entries: []
+      };
+    }
+
     function getDefaultState() {
       const totalDebt = 9100;
       const defaultProj = {
@@ -1338,6 +1736,7 @@
         title: '安全垫',
         color: 'blue',
         target: 50000,
+        archived: false,
         milestones: buildSavingsLadderMilestones(50000),
         deposits: []
       };
@@ -1351,7 +1750,8 @@
         milestones: buildLadderMilestones(totalDebt),
         repayments: [],
         savingsProjects: [defaultProj],
-        activeSavingsId: defaultProj.id
+        activeSavingsId: defaultProj.id,
+        weight: getDefaultWeightState()
       };
     }
 
@@ -1378,8 +1778,11 @@
             title: (typeof p.title === 'string' && p.title.trim()) ? p.title.trim() : `存钱项目 ${idx + 1}`,
             color: SAVINGS_THEMES[p.color] ? p.color : 'blue',
             target: t,
+            archived: Boolean(p.archived),
             milestones: Array.isArray(p.milestones) ? p.milestones : buildSavingsLadderMilestones(t),
-            deposits: Array.isArray(p.deposits) ? p.deposits : []
+            deposits: Array.isArray(p.deposits)
+              ? p.deposits.map(d => ({ ...d, type: d.type === 'withdraw' ? 'withdraw' : 'deposit' }))
+              : []
           };
         });
       } else if (typeof parsed.savingsTarget === 'number' || Array.isArray(parsed.savingsDeposits)) {
@@ -1391,8 +1794,11 @@
           title: rawTitle === '安全垫存钱目标' ? '安全垫' : rawTitle,
           color: 'blue',
           target: t,
+          archived: false,
           milestones: Array.isArray(parsed.savingsMilestones) ? parsed.savingsMilestones : buildSavingsLadderMilestones(t),
-          deposits: Array.isArray(parsed.savingsDeposits) ? parsed.savingsDeposits : []
+          deposits: Array.isArray(parsed.savingsDeposits)
+            ? parsed.savingsDeposits.map(d => ({ ...d, type: d.type === 'withdraw' ? 'withdraw' : 'deposit' }))
+            : []
         }];
       } else {
         projects = defaults.savingsProjects;
@@ -1402,14 +1808,31 @@
         ? parsed.activeSavingsId
         : projects[0].id;
 
+      const rawW = parsed.weight && typeof parsed.weight === 'object' ? parsed.weight : {};
+      const defW = getDefaultWeightState();
+      const weight = {
+        unit: rawW.unit === '斤' ? '斤' : 'kg',
+        startWeight: Number(rawW.startWeight) > 0 ? round1(rawW.startWeight) : defW.startWeight,
+        targetWeight: Number(rawW.targetWeight) > 0 ? round1(rawW.targetWeight) : defW.targetWeight,
+        targetDate: (typeof rawW.targetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawW.targetDate)) ? rawW.targetDate : defW.targetDate,
+        entries: Array.isArray(rawW.entries)
+          ? rawW.entries
+              .filter(e => e && e.date && Number(e.value) > 0)
+              .map(e => ({ id: e.id || `w_${e.date}`, date: e.date, value: round1(e.value), note: e.note || '' }))
+              .sort((a, b) => a.date.localeCompare(b.date))
+          : []
+      };
+
+      const validViews = ['debt', 'savings', 'weight'];
       return {
         ...defaults,
         ...parsed,
-        activeView: parsed.activeView === 'savings' ? 'savings' : 'debt',
+        activeView: validViews.includes(parsed.activeView) ? parsed.activeView : 'debt',
         totalDebt,
         debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : [],
         savingsProjects: projects,
-        activeSavingsId
+        activeSavingsId,
+        weight
       };
     }
 
@@ -1464,13 +1887,19 @@
     let state = loadState();
     let milestonesExpanded = false;
     let savingsMilestonesExpanded = false;
+    let showArchivedProjects = false;
     let displayedRemaining = null;
     let displayedSaved = null;
     let editingProjectColor = 'blue';
     let newProjectColor = 'amber';
+    let withdrawSelectedProjectId = null;
+    let pendingReplenishProjectId = null;
+    let weightRange = '30d';
+    let selectedWeightEntryId = null;
+    let editingWeightUnit = 'kg';
 
     function switchView(view) {
-      state.activeView = view === 'savings' ? 'savings' : 'debt';
+      state.activeView = ['debt', 'savings', 'weight'].includes(view) ? view : 'debt';
       saveState();
       applyViewChrome();
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1479,42 +1908,45 @@
     function openActiveHistorySheet() {
       if (state.activeView === 'savings') {
         openSheet('savingsHistorySheet');
+      } else if (state.activeView === 'weight') {
+        openSheet('weightHistorySheet');
       } else {
         openSheet('historySheet');
       }
     }
 
     function applyViewChrome() {
-      const isSav = state.activeView === 'savings';
-      document.getElementById('debtView').classList.toggle('hidden', isSav);
-      document.getElementById('savingsView').classList.toggle('hidden', !isSav);
+      const view = state.activeView;
+      document.getElementById('debtView').classList.toggle('hidden', view !== 'debt');
+      document.getElementById('savingsView').classList.toggle('hidden', view !== 'savings');
+      document.getElementById('weightView').classList.toggle('hidden', view !== 'weight');
 
-      const btnDebt = document.getElementById('tabBtnDebt');
-      const btnSav = document.getElementById('tabBtnSavings');
-      btnDebt.className = !isSav
-        ? 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs'
-        : 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]';
-      btnSav.className = isSav
-        ? 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs'
-        : 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]';
+      const activeCls = 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs';
+      const idleCls = 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]';
+      document.getElementById('tabBtnDebt').className = view === 'debt' ? activeCls : idleCls;
+      document.getElementById('tabBtnSavings').className = view === 'savings' ? activeCls : idleCls;
+      document.getElementById('tabBtnWeight').className = view === 'weight' ? activeCls : idleCls;
 
       const dot = document.getElementById('headerBrandDot');
       const title = document.getElementById('headerBrandTitle');
       const sub = document.getElementById('headerSubtitle');
 
-      if (isSav) {
+      if (view === 'savings') {
         const s = getSavingsStats();
-        const totalProjects = state.savingsProjects.length;
+        const agg = getAllSavingsSummary();
         dot.style.backgroundColor = s.theme.main;
         title.textContent = '积蓄';
-        if (s.left === 0 && s.target > 0) {
-          sub.textContent = `「${s.title}」已圆满达成 · 可继续新建项目`;
-        } else if (s.currentMilestone) {
-          sub.textContent = `「${s.title}」距下一关仅差 ¥${formatMoney(s.currentMilestone.left)}`;
+        sub.textContent = `总积蓄 ¥${formatMoney(agg.totalSaved)} · 仅与手头资金共通`;
+      } else if (view === 'weight') {
+        const w = getWeightStats();
+        dot.style.backgroundColor = '#EA580C';
+        title.textContent = '减重';
+        if (w.isReached) {
+          sub.textContent = `已达成 ${w.targetWeight.toFixed(1)} ${w.unit} 目标 · 继续保持轻盈`;
+        } else if (w.daysLeft > 0) {
+          sub.textContent = `距目标还差 ${w.remaining.toFixed(1)} ${w.unit} · 倒计时 ${w.daysLeft} 天`;
         } else {
-          sub.textContent = totalProjects > 1
-            ? `共 ${totalProjects} 个独立项目 · 仅与手头资金共通`
-            : '稳稳积蓄底气 · 仅与手头资金共通';
+          sub.textContent = `坚持每日记录，看清长期下降趋势`;
         }
       } else {
         const d = getStats();
@@ -1605,6 +2037,7 @@
     function initRingTicks() {
       initRingTicksFor('ringTicks');
       initRingTicksFor('savingsRingTicks');
+      initRingTicksFor('weightRingTicks');
     }
 
     // 平滑数字滚落动画
@@ -1717,8 +2150,9 @@
       // 5. 设置开关同步
       document.getElementById('soundToggle').checked = state.soundEnabled !== false;
 
-      // 6. 独立积蓄板块渲染（多项目 · 仅共享手头资金）
+      // 6. 独立积蓄板块 & 减重板块渲染
       renderSavings(animateHero);
+      renderWeight();
       applyViewChrome();
     }
 
@@ -2617,10 +3051,36 @@
     function getProjectSummary(proj) {
       const target = round2(Math.max(0, Number(proj.target) || 0));
       const deposits = Array.isArray(proj.deposits) ? proj.deposits : [];
-      const saved = round2(deposits.reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0));
+      let net = 0;
+      let depositCount = 0;
+      deposits.forEach(d => {
+        const amt = Math.max(0, Number(d.amount) || 0);
+        if (d.type === 'withdraw') {
+          net -= amt;
+        } else {
+          net += amt;
+          depositCount += 1;
+        }
+      });
+      const saved = round2(Math.max(0, net));
       const left = round2(Math.max(0, target - saved));
       const percent = target <= 0 ? 100 : Math.min(100, (saved / target) * 100);
-      return { target, saved, left, percent, count: deposits.length };
+      return { target, saved, left, percent, count: depositCount, totalOps: deposits.length };
+    }
+
+    function getAllSavingsSummary() {
+      let totalSaved = 0;
+      let totalTarget = 0;
+      let activeCount = 0;
+      let archivedCount = 0;
+      (state.savingsProjects || []).forEach(p => {
+        const sm = getProjectSummary(p);
+        totalSaved = round2(totalSaved + sm.saved);
+        totalTarget = round2(totalTarget + sm.target);
+        if (p.archived) archivedCount += 1;
+        else activeCount += 1;
+      });
+      return { totalSaved, totalTarget, activeCount, archivedCount };
     }
 
     function getSavingsStats(projectId = null) {
@@ -2680,10 +3140,28 @@
       applyViewChrome();
     }
 
+    function toggleArchivedProjects() {
+      showArchivedProjects = !showArchivedProjects;
+      renderSavingsProjectChips();
+    }
+
     function renderSavingsProjectChips() {
       const wrap = document.getElementById('savingsProjectChips');
+      const archivedBar = document.getElementById('archivedProjectsBar');
+      const toggleBtn = document.getElementById('toggleArchivedChipBtn');
+      const toggleText = document.getElementById('toggleArchivedChipText');
       const active = getActiveSavingsProject();
-      wrap.innerHTML = state.savingsProjects.map(p => {
+
+      const activeProjects = state.savingsProjects.filter(p => !p.archived);
+      const archivedProjects = state.savingsProjects.filter(p => p.archived);
+
+      // 总积蓄汇总卡更新（汇总全部进行中 + 已归档项目）
+      const agg = getAllSavingsSummary();
+      document.getElementById('totalSavingsVal').textContent = formatMoney(agg.totalSaved);
+      document.getElementById('totalSavingsSub').textContent =
+        `进行中 ${agg.activeCount} 项 · 已归档 ${agg.archivedCount} 项 · 总目标 ¥${formatMoney(agg.totalTarget)}`;
+
+      function renderChip(p) {
         const sum = getProjectSummary(p);
         const th = getTheme(p.color);
         const isCurrent = p.id === active.id;
@@ -2696,26 +3174,24 @@
             }">
             <span class="w-2 h-2 rounded-full shrink-0" style="background:${isCurrent ? th.light : th.main}"></span>
             <span>${escapeHtml(p.title)}</span>
+            ${p.archived ? `<span class="text-[10px] ${isCurrent ? 'text-white/60' : 'text-[#9CA3AF]'}">归档</span>` : ''}
             <span class="num text-[11px] ${isCurrent ? 'text-white/70' : 'text-[#9CA3AF]'}">${sum.percent.toFixed(0)}%</span>
           </button>
         `;
-      }).join('');
+      }
 
-      // 多项目汇总条
-      const bar = document.getElementById('savingsAllSummaryBar');
-      if (state.savingsProjects.length >= 2) {
-        let totalSaved = 0;
-        let totalTarget = 0;
-        state.savingsProjects.forEach(p => {
-          const sm = getProjectSummary(p);
-          totalSaved = round2(totalSaved + sm.saved);
-          totalTarget = round2(totalTarget + sm.target);
-        });
-        bar.classList.remove('hidden');
-        document.getElementById('savingsAllSummaryLeft').textContent = `共 ${state.savingsProjects.length} 个独立积蓄项目`;
-        document.getElementById('savingsAllSummaryRight').textContent = `合计已攒 ¥${formatMoney(totalSaved)} / ¥${formatMoney(totalTarget)}`;
+      wrap.innerHTML = activeProjects.map(renderChip).join('');
+
+      if (archivedProjects.length > 0) {
+        toggleBtn.classList.remove('hidden');
+        if (active.archived) showArchivedProjects = true;
+        toggleText.textContent = showArchivedProjects ? `收起归档 (${archivedProjects.length})` : `已归档 (${archivedProjects.length})`;
+        archivedBar.classList.toggle('hidden', !showArchivedProjects);
+        archivedBar.innerHTML = `<span class="text-[11px] text-[#9CA3AF] shrink-0 pl-1">已归档：</span>` + archivedProjects.map(renderChip).join('');
       } else {
-        bar.classList.add('hidden');
+        showArchivedProjects = false;
+        toggleBtn.classList.add('hidden');
+        archivedBar.classList.add('hidden');
       }
     }
 
@@ -2774,16 +3250,22 @@
       displayedSaved = s.saved;
 
       document.getElementById('savingsSectionTitle').textContent = s.title;
-      document.getElementById('savingsRingLabel').textContent = s.left === 0 && s.target > 0 ? '目标已达成' : '已攒下';
+      document.getElementById('savingsArchivedBadge').classList.toggle('hidden', !s.project.archived);
+      document.getElementById('savingsArchivedBanner').classList.toggle('hidden', !s.project.archived);
+      document.getElementById('savingsRingLabel').textContent = s.project.archived
+        ? '已归档积蓄'
+        : s.left === 0 && s.target > 0 ? '目标已达成' : '已攒下';
       document.getElementById('savingsHeroPercent').textContent = `${s.percent.toFixed(1)}%`;
       document.getElementById('savingsStatLeft').textContent = `¥${formatMoney(s.left)}`;
       document.getElementById('savingsStatTarget').textContent = `¥${formatMoney(s.target)}`;
       document.getElementById('savingsStatCount').textContent = `${s.count} 次`;
 
       const saveBtnText = document.getElementById('mainSaveBtnText');
-      saveBtnText.textContent = s.left === 0 && s.target > 0
-        ? `往「${s.title}」继续存一笔`
-        : `往「${s.title}」存一笔`;
+      saveBtnText.textContent = s.project.archived
+        ? `往「${s.title}」补存一笔`
+        : s.left === 0 && s.target > 0
+          ? `往「${s.title}」继续存一笔`
+          : `往「${s.title}」存一笔`;
 
       // 2. 当前项目小目标卡
       renderSavingsMilestonesCard(s);
@@ -2861,12 +3343,15 @@
         `;
       } else {
         box.innerHTML = `
-          <div class="rounded-[20px] p-4 flex items-center justify-between" style="background:${th.cardBg}">
-            <div>
+          <div class="rounded-[20px] p-4 flex items-center justify-between gap-3" style="background:${th.cardBg}">
+            <div class="min-w-0">
               <div class="text-[14px] font-bold text-[#141518]">「${escapeHtml(s.title)}」${s.milestones.length} 个阶段已全部通关</div>
-              <div class="text-[12px] mt-0.5" style="color:${th.deep}">可以调高目标，或新建下一个积蓄项目</div>
+              <div class="text-[12px] mt-0.5" style="color:${th.deep}">${s.project.archived ? '该项目已归档封存' : '可以归档封存，或继续调高目标'}</div>
             </div>
-            <div class="w-9 h-9 rounded-full text-white flex items-center justify-center font-bold" style="background:${th.main}">✓</div>
+            ${!s.project.archived
+              ? `<button onclick="toggleArchiveActiveProject()" class="pressable shrink-0 px-3 h-8 rounded-full bg-[#141518] text-white text-[11px] font-semibold">归档项目</button>`
+              : `<div class="w-9 h-9 rounded-full text-white flex items-center justify-center font-bold shrink-0" style="background:${th.main}">✓</div>`
+            }
           </div>
         `;
       }
@@ -2917,15 +3402,18 @@
         `;
         return;
       }
-      list.innerHTML = deps.slice(0, 3).map(d => `
-        <div class="px-3.5 py-3 rounded-[16px] bg-[#F6F7F9] flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(d.note || '主动存钱')}</div>
-            <div class="text-[11px] text-[#9CA3AF] num mt-0.5">${escapeHtml(d.date)}${d.deductedCash ? ' · 从手头资金转入' : ''}</div>
+      list.innerHTML = deps.slice(0, 3).map(d => {
+        const isW = d.type === 'withdraw';
+        return `
+          <div class="px-3.5 py-3 rounded-[16px] bg-[#F6F7F9] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(d.note || (isW ? '取用存款' : '主动存钱'))}</div>
+              <div class="text-[11px] text-[#9CA3AF] num mt-0.5">${escapeHtml(d.date)}${isW ? (d.syncedCash ? ' · 已转入手头资金' : ' · 直接取用') : (d.deductedCash ? ' · 从手头资金转入' : '')}</div>
+            </div>
+            <div class="num text-[15px] font-bold shrink-0" style="color:${isW ? '#D97706' : s.theme.deep}">${isW ? '-' : '+'}¥${formatMoney(d.amount)}</div>
           </div>
-          <div class="num text-[15px] font-bold shrink-0" style="color:${s.theme.deep}">+¥${formatMoney(d.amount)}</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     // 存一笔钱抽屉与长按充能（支持在抽屉内切换目标项目）
@@ -3114,6 +3602,7 @@
       if (!Array.isArray(proj.deposits)) proj.deposits = [];
       proj.deposits.push({
         id: `sav_${Date.now()}`,
+        type: 'deposit',
         amount: amt,
         note: note || (before.currentMilestone ? `冲刺：${before.currentMilestone.title}` : `存入 ${proj.title}`),
         deductedCash: deduct,
@@ -3176,9 +3665,209 @@
       document.getElementById('savingsTargetCurrentHint').textContent = `当前 ¥${formatMoney(s.target)}`;
       document.getElementById('savingsTargetInput').value = s.target;
       renderColorPicker('editProjectColorPicker', editingProjectColor, 'pickEditProjectColor');
+      document.getElementById('archiveSavingsProjectBtn').textContent = s.project.archived
+        ? '取消归档（恢复进行中）'
+        : '归档此项目';
       document.getElementById('deleteSavingsProjectBtn').classList.toggle('hidden', state.savingsProjects.length <= 1);
       updateSavingsTargetPreview();
       openSheet('savingsTargetSheet');
+    }
+
+    function toggleArchiveActiveProject() {
+      const proj = getActiveSavingsProject();
+      proj.archived = !proj.archived;
+      if (proj.archived) {
+        showArchivedProjects = true;
+      }
+      saveState();
+      closeSheet('savingsTargetSheet');
+      renderSavings(false);
+      applyViewChrome();
+      showToast(proj.archived ? `已归档「${proj.title}」（金额仍计入总积蓄）` : `已恢复「${proj.title}」为进行中`);
+    }
+
+    // ==================== 存款取用（支持任意项目，含已归档触发补足询问） ====================
+    function openWithdrawSheet(preselectId = null) {
+      const withBalance = state.savingsProjects.filter(p => getProjectSummary(p).saved > 0);
+      const notice = document.getElementById('withdrawEmptyNotice');
+      const formWrap = document.getElementById('withdrawFormWrap');
+
+      if (withBalance.length === 0) {
+        withdrawSelectedProjectId = null;
+        document.getElementById('withdrawProjectChips').innerHTML = '';
+        notice.classList.remove('hidden');
+        formWrap.classList.add('hidden');
+        openSheet('withdrawSheet');
+        return;
+      }
+
+      notice.classList.add('hidden');
+      formWrap.classList.remove('hidden');
+
+      if (preselectId && withBalance.some(p => p.id === preselectId)) {
+        withdrawSelectedProjectId = preselectId;
+      } else if (withBalance.some(p => p.id === state.activeSavingsId)) {
+        withdrawSelectedProjectId = state.activeSavingsId;
+      } else {
+        withdrawSelectedProjectId = withBalance[0].id;
+      }
+
+      document.getElementById('withdrawNoteInput').value = '';
+      document.getElementById('withdrawToCashToggle').checked = true;
+      renderWithdrawSheetContent();
+      openSheet('withdrawSheet');
+    }
+
+    function selectWithdrawProject(id) {
+      withdrawSelectedProjectId = id;
+      renderWithdrawSheetContent();
+    }
+
+    function renderWithdrawSheetContent() {
+      const withBalance = state.savingsProjects.filter(p => getProjectSummary(p).saved > 0);
+      const proj = withBalance.find(p => p.id === withdrawSelectedProjectId) || withBalance[0];
+      if (!proj) return;
+      withdrawSelectedProjectId = proj.id;
+      const sum = getProjectSummary(proj);
+
+      document.getElementById('withdrawProjectChips').innerHTML = withBalance.map(p => {
+        const sm = getProjectSummary(p);
+        const th = getTheme(p.color);
+        const isCurrent = p.id === proj.id;
+        return `
+          <button type="button" onclick="selectWithdrawProject('${p.id}')"
+            class="pressable h-8 px-3 rounded-full text-[12px] font-semibold flex items-center gap-1.5 shrink-0 ${
+              isCurrent ? 'bg-[#141518] text-white' : 'bg-[#F2F3F6] text-[#141518]'
+            }">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:${isCurrent ? th.light : th.main}"></span>
+            <span>${escapeHtml(p.title)}</span>
+            ${p.archived ? `<span class="text-[10px] ${isCurrent ? 'text-amber-300' : 'text-[#D97706]'}">已归档</span>` : ''}
+            <span class="num text-[11px] ${isCurrent ? 'text-white/70' : 'text-[#6B7280]'}">¥${formatMoney(sm.saved)}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('withdrawAvailHint').textContent = `可取 ¥${formatMoney(sum.saved)}`;
+      document.getElementById('withdrawCashHint').textContent = `当前手头资金 ¥${formatMoney(state.cashOnHand)}`;
+      document.getElementById('withdrawAmountInput').value = '';
+
+      const chips = [500, 1000, 2000].filter(v => v < sum.saved).map(v => ({ label: `¥${v}`, val: v }));
+      chips.push({ label: `全部取出 ¥${formatMoney(sum.saved)}`, val: sum.saved });
+      document.getElementById('withdrawQuickChips').innerHTML = chips.map(c => `
+        <button type="button" onclick="setWithdrawAmount(${round2(c.val)})"
+          class="pressable px-3 h-8 rounded-full text-[12px] font-semibold num bg-[#F2F3F6] text-[#141518]">${c.label}</button>
+      `).join('');
+
+      updateWithdrawPreview();
+    }
+
+    function setWithdrawAmount(val) {
+      document.getElementById('withdrawAmountInput').value = val;
+      updateWithdrawPreview();
+    }
+
+    function updateWithdrawPreview() {
+      const proj = state.savingsProjects.find(p => p.id === withdrawSelectedProjectId);
+      if (!proj) return;
+      const sum = getProjectSummary(proj);
+      const amt = round2(Math.max(0, Number(document.getElementById('withdrawAmountInput').value) || 0));
+      const previewText = document.getElementById('withdrawPreviewText');
+      const previewPct = document.getElementById('withdrawPreviewPct');
+      const btn = document.getElementById('confirmWithdrawBtn');
+
+      if (amt <= 0) {
+        previewText.textContent = proj.archived
+          ? '已归档项目取用后，将询问是否补足存款'
+          : '输入取用金额，预览剩余余额';
+        previewPct.textContent = '';
+        btn.textContent = '确认取用存款';
+        return;
+      }
+      if (amt > sum.saved) {
+        previewText.textContent = `超出该项目可取余额（最多 ¥${formatMoney(sum.saved)}）`;
+        previewPct.textContent = '';
+        btn.textContent = '金额超出可取余额';
+        return;
+      }
+
+      const nextSaved = round2(sum.saved - amt);
+      const nextPct = sum.target <= 0 ? 100 : Math.min(100, (nextSaved / sum.target) * 100);
+      previewText.textContent = `取用后「${proj.title}」剩余 ¥${formatMoney(nextSaved)}`;
+      previewPct.textContent = `${sum.percent.toFixed(1)}% → ${nextPct.toFixed(1)}%`;
+      btn.textContent = `确认从「${proj.title}」取用 ¥${formatMoney(amt)}`;
+    }
+
+    function confirmWithdraw() {
+      const proj = state.savingsProjects.find(p => p.id === withdrawSelectedProjectId);
+      if (!proj) return;
+      const sum = getProjectSummary(proj);
+      const amt = round2(Math.max(0, Number(document.getElementById('withdrawAmountInput').value) || 0));
+      if (amt <= 0) {
+        showToast('请输入有效的取用金额');
+        return;
+      }
+      if (amt > sum.saved) {
+        showToast(`最多可取用 ¥${formatMoney(sum.saved)}`);
+        return;
+      }
+
+      const wasArchived = Boolean(proj.archived);
+      const toCash = document.getElementById('withdrawToCashToggle').checked;
+      const note = document.getElementById('withdrawNoteInput').value.trim();
+
+      if (!Array.isArray(proj.deposits)) proj.deposits = [];
+      proj.deposits.push({
+        id: `wd_${Date.now()}`,
+        type: 'withdraw',
+        amount: amt,
+        note: note || `从「${proj.title}」取用`,
+        syncedCash: toCash,
+        date: getNowTimeStr()
+      });
+
+      if (toCash) {
+        state.cashOnHand = round2((Number(state.cashOnHand) || 0) + amt);
+      }
+
+      saveState();
+      closeSheet('withdrawSheet');
+      renderAll(true);
+
+      const afterSum = getProjectSummary(proj);
+      if (wasArchived && afterSum.left > 0) {
+        pendingReplenishProjectId = proj.id;
+        document.getElementById('replenishPromptDesc').textContent =
+          `已从已归档项目「${proj.title}」自动扣除 ¥${formatMoney(amt)}${toCash ? '（并转入手头资金）' : ''}。是否重新开启该项目并开始补足存款？`;
+        document.getElementById('replenishPromptRemain').textContent = `¥${formatMoney(afterSum.saved)} / ¥${formatMoney(afterSum.target)}`;
+        document.getElementById('replenishPromptGap').textContent = `¥${formatMoney(afterSum.left)}`;
+        openSheet('replenishPromptSheet');
+      } else {
+        showToast(`已从「${proj.title}」取用 ¥${formatMoney(amt)}${toCash ? '，已转入手头资金' : ''}`);
+      }
+    }
+
+    function confirmStartReplenish() {
+      const proj = state.savingsProjects.find(p => p.id === pendingReplenishProjectId);
+      pendingReplenishProjectId = null;
+      closeSheet('replenishPromptSheet');
+      if (!proj) return;
+      proj.archived = false;
+      state.activeSavingsId = proj.id;
+      displayedSaved = null;
+      saveState();
+      renderSavings(false);
+      applyViewChrome();
+      const sm = getProjectSummary(proj);
+      showToast(`已开启「${proj.title}」补足计划，待补足 ¥${formatMoney(sm.left)}`);
+    }
+
+    function keepArchivedAfterWithdraw() {
+      const proj = state.savingsProjects.find(p => p.id === pendingReplenishProjectId);
+      pendingReplenishProjectId = null;
+      closeSheet('replenishPromptSheet');
+      if (proj) {
+        showToast(`已保持「${proj.title}」归档状态`);
+      }
     }
 
     function updateSavingsTargetPreview() {
@@ -3429,18 +4118,21 @@
         list.innerHTML = `<div class="py-8 text-center text-[13px] text-[#9CA3AF]">「${escapeHtml(s.title)}」暂无存钱记录</div>`;
         return;
       }
-      list.innerHTML = deps.map(d => `
-        <div class="p-3.5 rounded-[16px] bg-[#F4F5F7] flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(d.note || '主动存钱')}</div>
-            <div class="text-[11px] text-[#6B7280] num mt-0.5">${escapeHtml(d.date)}${d.deductedCash ? ' · 已从手头资金转入' : ''}</div>
+      list.innerHTML = deps.map(d => {
+        const isW = d.type === 'withdraw';
+        return `
+          <div class="p-3.5 rounded-[16px] bg-[#F4F5F7] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(d.note || (isW ? '取用存款' : '主动存钱'))}</div>
+              <div class="text-[11px] text-[#6B7280] num mt-0.5">${escapeHtml(d.date)}${isW ? (d.syncedCash ? ' · 已转入手头资金' : ' · 直接取用') : (d.deductedCash ? ' · 已从手头资金转入' : '')}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="num text-[15px] font-bold" style="color:${isW ? '#D97706' : s.theme.deep}">${isW ? '-' : '+'}¥${formatMoney(d.amount)}</span>
+              <button onclick="undoSavingsDeposit('${d.id}')" class="px-2.5 h-8 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] active:text-[#EF4444] border border-black/[0.06]">撤销</button>
+            </div>
           </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <span class="num text-[15px] font-bold" style="color:${s.theme.deep}">+¥${formatMoney(d.amount)}</span>
-            <button onclick="undoSavingsDeposit('${d.id}')" class="px-2.5 h-8 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] active:text-[#EF4444] border border-black/[0.06]">撤销</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function undoSavingsDeposit(id) {
@@ -3448,19 +4140,525 @@
       const idx = (proj.deposits || []).findIndex(d => d.id === id);
       if (idx === -1) return;
       const [removed] = proj.deposits.splice(idx, 1);
-      if (removed.deductedCash) {
-        state.cashOnHand = round2((Number(state.cashOnHand) || 0) + (Number(removed.amount) || 0));
+      if (removed.type === 'withdraw') {
+        if (removed.syncedCash) {
+          state.cashOnHand = round2(Math.max(0, (Number(state.cashOnHand) || 0) - (Number(removed.amount) || 0)));
+        }
+        saveState();
+        renderSavingsHistorySheet();
+        renderAll(true);
+        showToast(`已撤销取用 ¥${formatMoney(removed.amount)}${removed.syncedCash ? ' 并扣回手头资金' : ''}`);
+      } else {
+        if (removed.deductedCash) {
+          state.cashOnHand = round2((Number(state.cashOnHand) || 0) + (Number(removed.amount) || 0));
+        }
+        saveState();
+        renderSavingsHistorySheet();
+        renderAll(true);
+        showToast(`已撤销存入 ¥${formatMoney(removed.amount)}${removed.deductedCash ? ' 并返还手头资金' : ''}`);
       }
+    }
+
+    // ==================== 独立减重板块逻辑（进度 + 倒计时 + 趋势图） ====================
+    function getWeightStats() {
+      const w = state.weight || getDefaultWeightState();
+      const entries = [...(w.entries || [])].sort((a, b) => a.date.localeCompare(b.date));
+      const startWeight = round1(Number(w.startWeight) || 70.0);
+      const targetWeight = round1(Number(w.targetWeight) || 62.0);
+      const currentWeight = entries.length > 0 ? round1(entries[entries.length - 1].value) : startWeight;
+      const totalToLose = round1(Math.max(0, startWeight - targetWeight));
+      const lost = round1(startWeight - currentWeight);
+      const remaining = round1(Math.max(0, currentWeight - targetWeight));
+      const percent = totalToLose <= 0
+        ? (currentWeight <= targetWeight ? 100 : 0)
+        : Math.max(0, Math.min(100, (lost / totalToLose) * 100));
+      const isReached = currentWeight <= targetWeight && targetWeight > 0;
+
+      // 倒计时天数计算
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const targetParts = (w.targetDate || getOffsetDateStr(90)).split('-').map(Number);
+      const targetObj = new Date(targetParts[0], (targetParts[1] || 1) - 1, targetParts[2] || 1);
+      targetObj.setHours(0, 0, 0, 0);
+      const daysLeft = Math.ceil((targetObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const weeklyPace = daysLeft > 0 && remaining > 0 ? round2(remaining / (daysLeft / 7)) : 0;
+
+      return {
+        unit: w.unit || 'kg',
+        startWeight,
+        targetWeight,
+        currentWeight,
+        targetDate: w.targetDate || getOffsetDateStr(90),
+        totalToLose,
+        lost,
+        remaining,
+        percent,
+        isReached,
+        daysLeft,
+        weeklyPace,
+        entries
+      };
+    }
+
+    function setWeightRange(range) {
+      weightRange = range;
+      selectedWeightEntryId = null;
+      renderWeight();
+    }
+
+    function selectWeightPoint(id) {
+      selectedWeightEntryId = id;
+      renderWeightTrendChart(getWeightStats());
+    }
+
+    function renderWeight() {
+      const w = getWeightStats();
+
+      // 1. 圆形进度环
+      const arc = document.getElementById('weightRingProgressArc');
+      const offset = RING_CIRCUMFERENCE * (1 - w.percent / 100);
+      arc.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
+      arc.style.strokeDashoffset = offset.toFixed(2);
+
+      document.getElementById('weightGoalRouteText').textContent = `${w.startWeight.toFixed(1)} → ${w.targetWeight.toFixed(1)} ${w.unit}`;
+      document.getElementById('weightRingLabel').textContent = w.isReached ? '目标已达成' : (w.entries.length > 0 ? '当前体重' : '起始体重');
+      document.getElementById('weightHeroVal').textContent = w.currentWeight.toFixed(1);
+      document.getElementById('weightHeroUnit').textContent = w.unit;
+      document.getElementById('weightHeroPercent').textContent = `${w.percent.toFixed(1)}%`;
+
+      const lostEl = document.getElementById('weightStatLost');
+      if (w.lost >= 0) {
+        lostEl.className = 'num text-[15px] font-bold text-[#059669] mt-0.5';
+        lostEl.textContent = `${w.lost.toFixed(1)} ${w.unit}`;
+      } else {
+        lostEl.className = 'num text-[15px] font-bold text-[#D97706] mt-0.5';
+        lostEl.textContent = `+${Math.abs(w.lost).toFixed(1)} ${w.unit}`;
+      }
+      document.getElementById('weightStatLeft').textContent = `${w.remaining.toFixed(1)} ${w.unit}`;
+
+      const cdEl = document.getElementById('weightStatCountdown');
+      if (w.isReached) {
+        cdEl.className = 'num text-[15px] font-bold text-[#059669] mt-0.5';
+        cdEl.textContent = '已达成';
+      } else if (w.daysLeft > 0) {
+        cdEl.className = 'num text-[15px] font-bold text-[#EA580C] mt-0.5';
+        cdEl.textContent = `${w.daysLeft} 天`;
+      } else if (w.daysLeft === 0) {
+        cdEl.className = 'num text-[15px] font-bold text-[#EA580C] mt-0.5';
+        cdEl.textContent = '就是今天';
+      } else {
+        cdEl.className = 'num text-[15px] font-bold text-[#EF4444] mt-0.5';
+        cdEl.textContent = `超期 ${Math.abs(w.daysLeft)} 天`;
+      }
+
+      document.getElementById('weightTargetDateLabel').textContent = `目标完成日：${w.targetDate}`;
+      document.getElementById('weightPaceLabel').textContent = w.isReached
+        ? '已达成目标体重'
+        : w.daysLeft > 0 && w.remaining > 0
+          ? `约每周 -${w.weeklyPace.toFixed(2)} ${w.unit}`
+          : '可重新调整完成日期';
+
+      const todayStr = getTodayDateStr();
+      const hasToday = w.entries.some(e => e.date === todayStr);
+      document.getElementById('mainLogWeightBtnText').textContent = hasToday ? '更新今日体重' : '记录今日体重';
+
+      // 2. 范围切换按钮样式
+      const activePill = 'px-2.5 py-1 rounded-full transition bg-white text-[#141518] shadow-xs';
+      const idlePill = 'px-2.5 py-1 rounded-full transition text-[#6B7280]';
+      document.getElementById('wRange7').className = weightRange === '7d' ? activePill : idlePill;
+      document.getElementById('wRange30').className = weightRange === '30d' ? activePill : idlePill;
+      document.getElementById('wRangeAll').className = weightRange === 'all' ? activePill : idlePill;
+
+      // 3. 趋势折线图与最近记录
+      renderWeightTrendChart(w);
+      renderRecentWeightList(w);
+    }
+
+    function getFilteredWeightEntries(entries) {
+      if (weightRange === 'all' || entries.length === 0) return entries;
+      const days = weightRange === '7d' ? 7 : 30;
+      const cutoff = getOffsetDateStr(-(days - 1));
+      const filtered = entries.filter(e => e.date >= cutoff);
+      return filtered.length > 0 ? filtered : entries.slice(-days);
+    }
+
+    function renderWeightTrendChart(w) {
+      const box = document.getElementById('weightTrendChartBox');
+      const readout = document.getElementById('weightChartReadout');
+      const pts = getFilteredWeightEntries(w.entries);
+
+      if (pts.length === 0) {
+        readout.textContent = '记录第一笔体重后，趋势曲线将自动呈现';
+        document.getElementById('weightRangeMax').textContent = '--';
+        document.getElementById('weightRangeMin').textContent = '--';
+        document.getElementById('weightRangeDelta').textContent = '--';
+        box.innerHTML = `
+          <div class="h-[168px] flex flex-col items-center justify-center text-center space-y-2">
+            <div class="w-10 h-10 rounded-full bg-[#EA580C]/[0.08] text-[#EA580C] flex items-center justify-center text-lg">∿</div>
+            <div class="text-[12px] text-[#9CA3AF]">暂无体重记录，点上方「记录今日体重」开启第一笔</div>
+          </div>
+        `;
+        return;
+      }
+
+      const vals = pts.map(p => p.value);
+      const maxVal = Math.max(...vals);
+      const minVal = Math.min(...vals);
+      const rangeDelta = round1(pts[pts.length - 1].value - pts[0].value);
+
+      document.getElementById('weightRangeMax').textContent = `${maxVal.toFixed(1)} ${w.unit}`;
+      document.getElementById('weightRangeMin').textContent = `${minVal.toFixed(1)} ${w.unit}`;
+      const deltaEl = document.getElementById('weightRangeDelta');
+      if (rangeDelta <= 0) {
+        deltaEl.className = 'num text-[14px] font-bold text-[#059669] mt-0.5';
+        deltaEl.textContent = `${rangeDelta.toFixed(1)} ${w.unit}`;
+      } else {
+        deltaEl.className = 'num text-[14px] font-bold text-[#EA580C] mt-0.5';
+        deltaEl.textContent = `+${rangeDelta.toFixed(1)} ${w.unit}`;
+      }
+
+      // 选中节点提示
+      const selIdx = selectedWeightEntryId
+        ? pts.findIndex(p => p.id === selectedWeightEntryId)
+        : pts.length - 1;
+      const activeIdx = selIdx >= 0 ? selIdx : pts.length - 1;
+      const activePt = pts[activeIdx];
+      const prevPt = activeIdx > 0 ? pts[activeIdx - 1] : null;
+      const stepDiff = prevPt ? round1(activePt.value - prevPt.value) : null;
+      readout.textContent = `${activePt.date.slice(5)} · ${activePt.value.toFixed(1)} ${w.unit}${
+        stepDiff !== null ? `（较前次 ${stepDiff > 0 ? '+' : ''}${stepDiff.toFixed(1)}）` : '（区间起点）'
+      }${activePt.note ? ` · ${activePt.note}` : ''}`;
+
+      // 计算 SVG 坐标系
+      const W = 340, H = 176;
+      const padL = 38, padR = 14, padT = 18, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // 是否把目标体重线纳入坐标系（如果差距不太远则显示目标虚线）
+      const includeTarget = Math.abs(minVal - w.targetWeight) <= Math.max(8, (maxVal - minVal) * 2.2);
+      const rawMax = includeTarget ? Math.max(maxVal, w.targetWeight) : maxVal;
+      const rawMin = includeTarget ? Math.min(minVal, w.targetWeight) : minVal;
+      const span = Math.max(1.2, rawMax - rawMin);
+      const yMax = rawMax + span * 0.16;
+      const yMin = Math.max(0, rawMin - span * 0.16);
+
+      const xFor = i => pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+      const yFor = v => padT + ((yMax - v) / (yMax - yMin)) * plotH;
+
+      // 横向网格（3条）
+      const gridLevels = [yMax, (yMax + yMin) / 2, yMin];
+      const gridHtml = gridLevels.map(lv => {
+        const y = yFor(lv).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E5E7EB" stroke-width="1" />
+          <text x="${padL - 6}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end" fill="#9CA3AF" font-size="10" class="num">${lv.toFixed(1)}</text>
+        `;
+      }).join('');
+
+      // 目标参考虚线
+      let targetLineHtml = '';
+      if (w.targetWeight >= yMin && w.targetWeight <= yMax) {
+        const ty = yFor(w.targetWeight).toFixed(1);
+        targetLineHtml = `
+          <line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="#10B981" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85" />
+          <text x="${W - padR}" y="${(Number(ty) - 4).toFixed(1)}" text-anchor="end" fill="#059669" font-size="9.5" font-weight="600" class="num">目标 ${w.targetWeight.toFixed(1)}</text>
+        `;
+      }
+
+      // 折线与面积路径
+      const coords = pts.map((p, i) => ({ x: xFor(i), y: yFor(p.value), p, i }));
+      let linePath = '';
+      let areaPath = '';
+      if (coords.length >= 2) {
+        linePath = coords.map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+        const baseY = (padT + plotH).toFixed(1);
+        areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${baseY} L ${coords[0].x.toFixed(1)} ${baseY} Z`;
+      }
+
+      // X 轴日期刻度（最多显示 4 个避免重叠）
+      const xTickIndices = pts.length <= 4
+        ? pts.map((_, i) => i)
+        : [0, Math.floor((pts.length - 1) / 3), Math.floor(((pts.length - 1) * 2) / 3), pts.length - 1];
+      const uniqueTicks = [...new Set(xTickIndices)];
+      const xLabelsHtml = uniqueTicks.map(i => `
+        <text x="${coords[i].x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#9CA3AF" font-size="10" class="num">${pts[i].date.slice(5)}</text>
+      `).join('');
+
+      // 数据点圆点（可点击）
+      const dotsHtml = coords.map(c => {
+        const isSel = c.i === activeIdx;
+        return `
+          <g style="cursor:pointer" onclick="selectWeightPoint('${c.p.id}')">
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="12" fill="transparent" />
+            ${isSel ? `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="7" fill="#EA580C" opacity="0.16" />` : ''}
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isSel ? '4.5' : '3.2'}" fill="${isSel ? '#EA580C' : '#FFFFFF'}" stroke="#EA580C" stroke-width="2" />
+          </g>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block select-none">
+          <defs>
+            <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#EA580C" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#EA580C" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${gridHtml}
+          ${targetLineHtml}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#weightAreaGrad)" />` : ''}
+          ${linePath ? `<path d="${linePath}" fill="none" stroke="#EA580C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+          ${dotsHtml}
+          ${xLabelsHtml}
+        </svg>
+      `;
+    }
+
+    function renderRecentWeightList(w) {
+      const list = document.getElementById('recentWeightList');
+      if (w.entries.length === 0) {
+        list.innerHTML = `
+          <div class="py-5 text-center rounded-[16px] bg-[#F6F7F9] text-[12px] text-[#9CA3AF]">
+            还没有体重记录，每天记录一次就能清晰看到变化趋势
+          </div>
+        `;
+        return;
+      }
+
+      const withDelta = w.entries.map((e, idx) => ({
+        ...e,
+        delta: idx > 0 ? round1(e.value - w.entries[idx - 1].value) : null
+      })).reverse();
+
+      list.innerHTML = withDelta.slice(0, 5).map(e => {
+        const deltaHtml = e.delta === null
+          ? `<span class="text-[11px] text-[#9CA3AF]">首次</span>`
+          : e.delta < 0
+            ? `<span class="num text-[11px] font-semibold text-[#059669] bg-[#10B981]/10 px-2 py-0.5 rounded-full">${e.delta.toFixed(1)}</span>`
+            : e.delta > 0
+              ? `<span class="num text-[11px] font-semibold text-[#D97706] bg-[#F59E0B]/10 px-2 py-0.5 rounded-full">+${e.delta.toFixed(1)}</span>`
+              : `<span class="num text-[11px] text-[#9CA3AF]">持平</span>`;
+        return `
+          <div class="px-3.5 py-3 rounded-[16px] bg-[#F6F7F9] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="num text-[13px] font-semibold text-[#141518]">${e.date}</span>
+                ${deltaHtml}
+              </div>
+              ${e.note ? `<div class="text-[11px] text-[#6B7280] truncate mt-0.5">${escapeHtml(e.note)}</div>` : ''}
+            </div>
+            <div class="num text-[16px] font-extrabold text-[#141518] shrink-0">${e.value.toFixed(1)} <span class="text-[11px] font-medium text-[#6B7280]">${w.unit}</span></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 记录每日体重抽屉
+    function openLogWeightSheet() {
+      const w = getWeightStats();
+      const today = getTodayDateStr();
+      const todayEntry = w.entries.find(e => e.date === today);
+      document.getElementById('weightDateInput').value = today;
+      document.getElementById('weightValueInput').value = todayEntry ? todayEntry.value.toFixed(1) : w.currentWeight.toFixed(1);
+      document.getElementById('weightNoteInput').value = todayEntry ? (todayEntry.note || '') : '';
+      document.getElementById('logWeightUnitTag').textContent = `单位：${w.unit}`;
+      updateWeightLogPreview();
+      openSheet('logWeightSheet');
+    }
+
+    function stepWeightInput(delta) {
+      const input = document.getElementById('weightValueInput');
+      const cur = Number(input.value) || getWeightStats().currentWeight;
+      input.value = Math.max(10, round1(cur + delta)).toFixed(1);
+      updateWeightLogPreview();
+    }
+
+    function updateWeightLogPreview() {
+      const w = getWeightStats();
+      const val = round1(Number(document.getElementById('weightValueInput').value) || 0);
+      const dateStr = document.getElementById('weightDateInput').value || getTodayDateStr();
+      const deltaEl = document.getElementById('weightLogDeltaText');
+      const pctEl = document.getElementById('weightLogPctText');
+
+      if (val <= 0) {
+        deltaEl.textContent = '请输入有效的体重数值';
+        pctEl.textContent = '';
+        return;
+      }
+
+      const prevEntries = w.entries.filter(e => e.date < dateStr);
+      const refVal = prevEntries.length > 0 ? prevEntries[prevEntries.length - 1].value : w.startWeight;
+      const diff = round1(val - refVal);
+
+      if (diff < 0) {
+        deltaEl.textContent = `较前次下降 ${Math.abs(diff).toFixed(1)} ${w.unit}`;
+      } else if (diff > 0) {
+        deltaEl.textContent = `较前次上升 +${diff.toFixed(1)} ${w.unit}`;
+      } else {
+        deltaEl.textContent = '与前次记录持平';
+      }
+
+      const nextPct = w.totalToLose <= 0
+        ? (val <= w.targetWeight ? 100 : 0)
+        : Math.max(0, Math.min(100, ((w.startWeight - val) / w.totalToLose) * 100));
+      pctEl.textContent = `进度 ${nextPct.toFixed(1)}%`;
+    }
+
+    function saveWeightEntry() {
+      const dateStr = document.getElementById('weightDateInput').value || getTodayDateStr();
+      const val = round1(Number(document.getElementById('weightValueInput').value) || 0);
+      if (val <= 0) {
+        showToast('请输入有效的体重数值');
+        return;
+      }
+      const note = document.getElementById('weightNoteInput').value.trim();
+      if (!state.weight) state.weight = getDefaultWeightState();
+      if (!Array.isArray(state.weight.entries)) state.weight.entries = [];
+
+      const existingIdx = state.weight.entries.findIndex(e => e.date === dateStr);
+      const isFirstEntry = state.weight.entries.length === 0;
+      const prevMin = state.weight.entries.length > 0 ? Math.min(...state.weight.entries.map(e => e.value)) : null;
+
+      let entryId;
+      if (existingIdx >= 0) {
+        entryId = state.weight.entries[existingIdx].id;
+        state.weight.entries[existingIdx] = { id: entryId, date: dateStr, value: val, note };
+      } else {
+        entryId = `w_${Date.now()}`;
+        state.weight.entries.push({ id: entryId, date: dateStr, value: val, note });
+      }
+      state.weight.entries.sort((a, b) => a.date.localeCompare(b.date));
+
+      // 若是第一笔记录且尚未手动改过起始体重，保持清爽一致
+      selectedWeightEntryId = entryId;
       saveState();
-      renderSavingsHistorySheet();
-      renderAll(true);
-      showToast(`已撤销存入 ¥${formatMoney(removed.amount)}${removed.deductedCash ? ' 并返还手头资金' : ''}`);
+      closeSheet('logWeightSheet');
+      renderWeight();
+      applyViewChrome();
+
+      const w = getWeightStats();
+      if (w.isReached) {
+        launchConfetti(90, 'debt');
+        showToast(`太棒了！已达成目标体重 ${val.toFixed(1)} ${w.unit}`);
+      } else if (!isFirstEntry && prevMin !== null && val < prevMin) {
+        showToast(`新低纪录！${val.toFixed(1)} ${w.unit}，继续保持`);
+      } else {
+        showToast(existingIdx >= 0 ? `已更新 ${dateStr} 体重：${val.toFixed(1)} ${w.unit}` : `已记录 ${dateStr} 体重：${val.toFixed(1)} ${w.unit}`);
+      }
+    }
+
+    // 设定减重目标抽屉
+    function pickWeightUnit(unit) {
+      editingWeightUnit = unit === '斤' ? '斤' : 'kg';
+      const onCls = 'pressable h-10 rounded-[12px] text-[13px] font-semibold bg-[#141518] text-white';
+      const offCls = 'pressable h-10 rounded-[12px] text-[13px] font-semibold bg-[#F4F5F7] text-[#141518]';
+      document.getElementById('unitBtnKg').className = editingWeightUnit === 'kg' ? onCls : offCls;
+      document.getElementById('unitBtnJin').className = editingWeightUnit === '斤' ? onCls : offCls;
+      updateWeightGoalPreview();
+    }
+
+    function openWeightGoalSheet() {
+      const w = getWeightStats();
+      editingWeightUnit = w.unit;
+      document.getElementById('weightStartInput').value = w.startWeight.toFixed(1);
+      document.getElementById('weightTargetInput').value = w.targetWeight.toFixed(1);
+      document.getElementById('weightTargetDateInput').value = w.targetDate;
+      pickWeightUnit(editingWeightUnit);
+      openSheet('weightGoalSheet');
+    }
+
+    function updateWeightGoalPreview() {
+      const startW = round1(Number(document.getElementById('weightStartInput').value) || 0);
+      const targetW = round1(Number(document.getElementById('weightTargetInput').value) || 0);
+      const dateStr = document.getElementById('weightTargetDateInput').value || getOffsetDateStr(90);
+      const bar = document.getElementById('weightGoalPreviewBar');
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const parts = dateStr.split('-').map(Number);
+      const targetObj = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+      targetObj.setHours(0, 0, 0, 0);
+      const days = Math.ceil((targetObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const diff = round1(Math.max(0, startW - targetW));
+      const weekly = days > 0 && diff > 0 ? (diff / (days / 7)).toFixed(2) : '0.00';
+
+      if (days <= 0) {
+        bar.textContent = `目标需减 ${diff.toFixed(1)} ${editingWeightUnit} · 请选择未来日期作为目标日`;
+      } else {
+        bar.textContent = `目标需减 ${diff.toFixed(1)} ${editingWeightUnit} · 倒计时 ${days} 天 · 平均每周 -${weekly} ${editingWeightUnit}`;
+      }
+    }
+
+    function saveWeightGoal() {
+      const startW = round1(Number(document.getElementById('weightStartInput').value) || 0);
+      const targetW = round1(Number(document.getElementById('weightTargetInput').value) || 0);
+      const dateStr = document.getElementById('weightTargetDateInput').value;
+      if (startW <= 0 || targetW <= 0) {
+        showToast('请输入有效的起始与目标体重');
+        return;
+      }
+      if (!dateStr) {
+        showToast('请选择目标完成日期');
+        return;
+      }
+      if (!state.weight) state.weight = getDefaultWeightState();
+      state.weight.unit = editingWeightUnit;
+      state.weight.startWeight = startW;
+      state.weight.targetWeight = targetW;
+      state.weight.targetDate = dateStr;
+      saveState();
+      closeSheet('weightGoalSheet');
+      renderWeight();
+      applyViewChrome();
+      showToast('减重目标已保存');
+    }
+
+    function renderWeightHistorySheet() {
+      const w = getWeightStats();
+      const list = document.getElementById('fullWeightHistoryList');
+      document.getElementById('weightHistorySub').textContent = `累计 ${w.entries.length} 天体重记录`;
+      if (w.entries.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-[13px] text-[#9CA3AF]">暂无体重记录</div>`;
+        return;
+      }
+      const rows = w.entries.map((e, idx) => ({
+        ...e,
+        delta: idx > 0 ? round1(e.value - w.entries[idx - 1].value) : null
+      })).reverse();
+      list.innerHTML = rows.map(e => `
+        <div class="p-3.5 rounded-[16px] bg-[#F4F5F7] flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="num text-[14px] font-semibold text-[#141518]">${e.date}</span>
+              ${e.delta !== null ? `<span class="num text-[11px] font-semibold ${e.delta <= 0 ? 'text-[#059669]' : 'text-[#D97706]'}">${e.delta > 0 ? '+' : ''}${e.delta.toFixed(1)}</span>` : ''}
+            </div>
+            ${e.note ? `<div class="text-[11px] text-[#6B7280] truncate mt-0.5">${escapeHtml(e.note)}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="num text-[15px] font-bold text-[#141518]">${e.value.toFixed(1)} ${w.unit}</span>
+            <button onclick="deleteWeightEntry('${e.id}')" class="px-2.5 h-8 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] active:text-[#EF4444] border border-black/[0.06]">删除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteWeightEntry(id) {
+      if (!state.weight || !Array.isArray(state.weight.entries)) return;
+      state.weight.entries = state.weight.entries.filter(e => e.id !== id);
+      if (selectedWeightEntryId === id) selectedWeightEntryId = null;
+      saveState();
+      renderWeightHistorySheet();
+      renderWeight();
+      applyViewChrome();
+      showToast('已删除该条体重记录');
     }
 
     // ==================== 抽屉与 Toast 工具 ====================
     function openSheet(id) {
       if (id === 'historySheet') renderHistorySheet();
       if (id === 'savingsHistorySheet') renderSavingsHistorySheet();
+      if (id === 'weightHistorySheet') renderWeightHistorySheet();
       document.getElementById(id).classList.add('open');
     }
 
