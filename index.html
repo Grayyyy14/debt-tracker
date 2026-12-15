@@ -711,6 +711,7 @@
                 stroke-dashoffset="603.19"
                 transform="rotate(-90 122 122)"
                 filter="url(#coralGlow)" />
+              <g id="weightRingStageDots"></g>
             </svg>
 
             <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
@@ -733,18 +734,18 @@
               <div id="weightStatLost" class="num text-[15px] font-bold text-[#059669] mt-0.5">0.0 kg</div>
             </div>
             <button type="button" onclick="openWeightGoalSheet()" class="border-x border-black/[0.05] pressable">
-              <div class="text-[11px] text-[#6B7280]">距目标还差</div>
+              <div class="text-[11px] text-[#6B7280]">距最终目标</div>
               <div id="weightStatLeft" class="num text-[15px] font-bold text-[#141518] mt-0.5">8.0 kg</div>
             </button>
             <button type="button" onclick="openWeightGoalSheet()" class="pressable">
-              <div class="text-[11px] text-[#6B7280]">倒计时</div>
+              <div class="text-[11px] text-[#6B7280]">最终倒计时</div>
               <div id="weightStatCountdown" class="num text-[15px] font-bold text-[#EA580C] mt-0.5">90 天</div>
             </button>
           </div>
 
-          <!-- 目标日期与节奏建议条 -->
+          <!-- 最终目标日期与节奏建议条 -->
           <div class="mt-3 px-3.5 py-2.5 rounded-[14px] bg-[#F4F5F7] flex items-center justify-between text-[11px] text-[#6B7280]">
-            <span id="weightTargetDateLabel" class="num">目标完成日：2027-03-15</span>
+            <span id="weightTargetDateLabel" class="num">最终完成日：2027-03-15</span>
             <span id="weightPaceLabel" class="num font-semibold text-[#141518]">约每周 -0.62 kg</span>
           </div>
 
@@ -753,6 +754,28 @@
             class="pressable mt-4 w-full h-[54px] rounded-[18px] bg-[#141518] text-white font-semibold text-[16px] flex items-center justify-center gap-2.5 shadow-[0_10px_24px_rgba(20,21,24,0.18)]">
             <span class="w-2 h-2 rounded-full bg-[#FB923C]"></span>
             <span id="mainLogWeightBtnText">记录今日体重</span>
+          </button>
+        </section>
+
+        <!-- 1.5 分阶段目标与阶段时间 -->
+        <section id="weightStagesSection" class="card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-[15px] font-bold text-[#141518]">分阶段目标</h2>
+              <p id="weightStagesSummarySub" class="text-[12px] text-[#6B7280] mt-0.5">按体重与时间节点逐步推进</p>
+            </div>
+            <button type="button" onclick="openWeightStagesSheet()" class="pressable px-3 h-8 rounded-full bg-[#F2F3F6] text-[#141518] text-[12px] font-semibold">
+              管理阶段
+            </button>
+          </div>
+
+          <div id="currentWeightStageBox"></div>
+          <div id="weightStagesListWrap" class="hidden space-y-2 pt-1"></div>
+
+          <button id="toggleWeightStagesBtn" type="button" onclick="toggleWeightStagesList()"
+            class="hidden w-full py-1.5 text-[12px] font-medium text-[#6B7280] flex items-center justify-center gap-1">
+            <span id="toggleWeightStagesText">展开全部阶段</span>
+            <svg id="toggleWeightStagesChevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </button>
         </section>
 
@@ -1358,8 +1381,8 @@
       <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-[18px] font-bold text-[#141518]">设定减重目标</h3>
-          <p class="text-[12px] text-[#6B7280] mt-0.5">设定目标体重与期望完成日期，自动生成倒计时</p>
+          <h3 class="text-[18px] font-bold text-[#141518]">设定最终减重目标</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">设定最终目标体重与完成日期，可进一步拆分阶段时间</p>
         </div>
         <button onclick="closeSheet('weightGoalSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
       </div>
@@ -1377,14 +1400,14 @@
             class="num w-full text-[24px] font-extrabold text-[#141518] bg-transparent focus:outline-none mt-1" />
         </div>
         <div class="rounded-[18px] bg-[#F4F5F7] p-3.5">
-          <div class="text-[11px] text-[#6B7280]">目标体重</div>
+          <div class="text-[11px] text-[#6B7280]">最终目标体重</div>
           <input id="weightTargetInput" type="number" inputmode="decimal" step="0.1" oninput="updateWeightGoalPreview()"
             class="num w-full text-[24px] font-extrabold text-[#EA580C] bg-transparent focus:outline-none mt-1" />
         </div>
       </div>
 
       <div class="flex items-center justify-between px-4 h-12 rounded-[16px] bg-[#F4F5F7]">
-        <span class="text-[13px] font-medium text-[#6B7280]">想要完成时间</span>
+        <span class="text-[13px] font-medium text-[#6B7280]">最终完成时间</span>
         <input id="weightTargetDateInput" type="date" oninput="updateWeightGoalPreview()"
           class="num font-semibold text-[#141518] bg-transparent focus:outline-none" />
       </div>
@@ -1394,8 +1417,71 @@
       </div>
 
       <button onclick="saveWeightGoal()" class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
-        保存减重目标
+        保存最终目标
       </button>
+
+      <button type="button" onclick="closeSheet('weightGoalSheet'); openWeightStagesSheet();"
+        class="pressable w-full h-11 rounded-[14px] bg-[#F2F3F6] text-[#141518] text-[13px] font-semibold">
+        去管理分阶段目标与时间
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 12B：分阶段减重目标与阶段时间 ==================== -->
+  <div id="weightStagesSheet" class="sheet-backdrop" onclick="backdropClose(event, 'weightStagesSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#141518]">分阶段减重目标</h3>
+          <p id="weightStagesSheetSub" class="text-[12px] text-[#6B7280] mt-0.5">每个阶段可设定独立目标体重与截止日期</p>
+        </div>
+        <button onclick="closeSheet('weightStagesSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- 按最终目标一键均分体重与时间 -->
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">按最终目标与日期一键均分</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="autoSplitWeightStages(2)" class="pressable p-2.5 rounded-[14px] bg-[#F4F5F7] text-center">
+            <div class="text-[13px] font-bold text-[#141518]">2 个阶段</div>
+            <div class="text-[10px] text-[#6B7280] mt-0.5">体重与时间均分</div>
+          </button>
+          <button type="button" onclick="autoSplitWeightStages(3)" class="pressable p-2.5 rounded-[14px] bg-[#F4F5F7] text-center">
+            <div class="text-[13px] font-bold text-[#141518]">3 个阶段</div>
+            <div class="text-[10px] text-[#6B7280] mt-0.5">节奏稳健</div>
+          </button>
+          <button type="button" onclick="autoSplitWeightStages(4)" class="pressable p-2.5 rounded-[14px] bg-[#F4F5F7] text-center">
+            <div class="text-[13px] font-bold text-[#141518]">4 个阶段</div>
+            <div class="text-[10px] text-[#6B7280] mt-0.5">小步快跑</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 阶段列表（直接可改名称/体重/日期） -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] font-semibold text-[#6B7280]">当前阶段清单</span>
+          <span id="weightStageCountBadge" class="num text-[11px] font-semibold text-[#EA580C]">0 阶段</span>
+        </div>
+        <div id="weightStagesEditList" class="space-y-2"></div>
+      </div>
+
+      <!-- 新增自定义阶段 -->
+      <div class="pt-3 border-t border-black/[0.06] space-y-2.5">
+        <div class="text-[12px] font-semibold text-[#6B7280]">新增分阶段目标</div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="newWStageTitle" type="text" maxlength="16" placeholder="阶段名（如：春节前）"
+            class="h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+          <input id="newWStageTarget" type="number" inputmode="decimal" step="0.1" placeholder="目标体重"
+            class="num h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="newWStageDate" type="date"
+            class="num flex-1 h-11 px-3.5 rounded-[14px] bg-[#F4F5F7] text-[#141518] focus:outline-none" />
+          <button type="button" onclick="addCustomWeightStage()" class="pressable h-11 px-4 rounded-[14px] bg-[#141518] text-white text-[14px] font-semibold shrink-0">添加</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1725,6 +1811,7 @@
         startWeight: 70.0,
         targetWeight: 62.0,
         targetDate: getOffsetDateStr(90),
+        stages: [],
         entries: []
       };
     }
@@ -1815,6 +1902,16 @@
         startWeight: Number(rawW.startWeight) > 0 ? round1(rawW.startWeight) : defW.startWeight,
         targetWeight: Number(rawW.targetWeight) > 0 ? round1(rawW.targetWeight) : defW.targetWeight,
         targetDate: (typeof rawW.targetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawW.targetDate)) ? rawW.targetDate : defW.targetDate,
+        stages: Array.isArray(rawW.stages)
+          ? rawW.stages
+              .filter(st => st && Number(st.targetWeight) > 0)
+              .map((st, idx) => ({
+                id: st.id || `ws_${Date.now()}_${idx}`,
+                title: (typeof st.title === 'string' && st.title.trim()) ? st.title.trim() : `第 ${idx + 1} 阶段`,
+                targetWeight: round1(st.targetWeight),
+                targetDate: (typeof st.targetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(st.targetDate)) ? st.targetDate : defW.targetDate
+              }))
+          : [],
         entries: Array.isArray(rawW.entries)
           ? rawW.entries
               .filter(e => e && e.date && Number(e.value) > 0)
@@ -1897,6 +1994,7 @@
     let weightRange = '30d';
     let selectedWeightEntryId = null;
     let editingWeightUnit = 'kg';
+    let weightStagesExpanded = false;
 
     function switchView(view) {
       state.activeView = ['debt', 'savings', 'weight'].includes(view) ? view : 'debt';
@@ -4160,6 +4258,15 @@
     }
 
     // ==================== 独立减重板块逻辑（进度 + 倒计时 + 趋势图） ====================
+    function calcDaysUntil(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const parts = (dateStr || getTodayDateStr()).split('-').map(Number);
+      const targetObj = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+      targetObj.setHours(0, 0, 0, 0);
+      return Math.ceil((targetObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
     function getWeightStats() {
       const w = state.weight || getDefaultWeightState();
       const entries = [...(w.entries || [])].sort((a, b) => a.date.localeCompare(b.date));
@@ -4174,21 +4281,49 @@
         : Math.max(0, Math.min(100, (lost / totalToLose) * 100));
       const isReached = currentWeight <= targetWeight && targetWeight > 0;
 
-      // 倒计时天数计算
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const targetParts = (w.targetDate || getOffsetDateStr(90)).split('-').map(Number);
-      const targetObj = new Date(targetParts[0], (targetParts[1] || 1) - 1, targetParts[2] || 1);
-      targetObj.setHours(0, 0, 0, 0);
-      const daysLeft = Math.ceil((targetObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const targetDate = w.targetDate || getOffsetDateStr(90);
+      const daysLeft = calcDaysUntil(targetDate);
       const weeklyPace = daysLeft > 0 && remaining > 0 ? round2(remaining / (daysLeft / 7)) : 0;
+
+      // 分阶段目标计算（按目标体重从高到低排序，从起始逐步迈向最终目标）
+      const rawStages = [...(w.stages || [])].sort((a, b) => b.targetWeight - a.targetWeight);
+      let prevStageWeight = startWeight;
+      const stages = rawStages.map((st, idx) => {
+        const stTarget = round1(Number(st.targetWeight) || targetWeight);
+        const stStart = prevStageWeight;
+        prevStageWeight = stTarget;
+        const span = round1(Math.max(0, stStart - stTarget));
+        const stLeft = round1(Math.max(0, currentWeight - stTarget));
+        const stLost = round1(Math.max(0, stStart - currentWeight));
+        const done = currentWeight <= stTarget;
+        const pct = span <= 0 ? (done ? 100 : 0) : Math.max(0, Math.min(100, (stLost / span) * 100));
+        const stDaysLeft = calcDaysUntil(st.targetDate || targetDate);
+        const stWeekly = stDaysLeft > 0 && stLeft > 0 ? round2(stLeft / (stDaysLeft / 7)) : 0;
+        const ringRatio = totalToLose > 0 ? Math.max(0, Math.min(1, (startWeight - stTarget) / totalToLose)) : 0;
+        return {
+          ...st,
+          index: idx,
+          stageStart: stStart,
+          targetWeight: stTarget,
+          targetDate: st.targetDate || targetDate,
+          left: stLeft,
+          done,
+          pct,
+          daysLeft: stDaysLeft,
+          weeklyPace: stWeekly,
+          ringRatio
+        };
+      });
+
+      const currentStage = stages.find(st => !st.done) || null;
+      const completedStageCount = stages.filter(st => st.done).length;
 
       return {
         unit: w.unit || 'kg',
         startWeight,
         targetWeight,
         currentWeight,
-        targetDate: w.targetDate || getOffsetDateStr(90),
+        targetDate,
         totalToLose,
         lost,
         remaining,
@@ -4196,6 +4331,9 @@
         isReached,
         daysLeft,
         weeklyPace,
+        stages,
+        currentStage,
+        completedStageCount,
         entries
       };
     }
@@ -4220,7 +4358,23 @@
       arc.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
       arc.style.strokeDashoffset = offset.toFixed(2);
 
-      document.getElementById('weightGoalRouteText').textContent = `${w.startWeight.toFixed(1)} → ${w.targetWeight.toFixed(1)} ${w.unit}`;
+      // 环上分阶段目标小圆点
+      const stageDots = document.getElementById('weightRingStageDots');
+      if (w.totalToLose > 0 && w.stages.length > 0) {
+        stageDots.innerHTML = w.stages.map(st => {
+          if (st.ringRatio <= 0.01 || st.ringRatio >= 0.99) return '';
+          const angle = st.ringRatio * Math.PI * 2 - Math.PI / 2;
+          const cx = 122 + Math.cos(angle) * 96;
+          const cy = 122 + Math.sin(angle) * 96;
+          return st.done
+            ? `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="4.5" fill="#FFFFFF" stroke="#C2410C" stroke-width="2.2" />`
+            : `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="3.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2" />`;
+        }).join('');
+      } else {
+        stageDots.innerHTML = '';
+      }
+
+      document.getElementById('weightGoalRouteText').textContent = `最终 ${w.startWeight.toFixed(1)} → ${w.targetWeight.toFixed(1)} ${w.unit}`;
       document.getElementById('weightRingLabel').textContent = w.isReached ? '目标已达成' : (w.entries.length > 0 ? '当前体重' : '起始体重');
       document.getElementById('weightHeroVal').textContent = w.currentWeight.toFixed(1);
       document.getElementById('weightHeroUnit').textContent = w.unit;
@@ -4251,9 +4405,9 @@
         cdEl.textContent = `超期 ${Math.abs(w.daysLeft)} 天`;
       }
 
-      document.getElementById('weightTargetDateLabel').textContent = `目标完成日：${w.targetDate}`;
+      document.getElementById('weightTargetDateLabel').textContent = `最终完成日：${w.targetDate}`;
       document.getElementById('weightPaceLabel').textContent = w.isReached
-        ? '已达成目标体重'
+        ? '已达成最终目标'
         : w.daysLeft > 0 && w.remaining > 0
           ? `约每周 -${w.weeklyPace.toFixed(2)} ${w.unit}`
           : '可重新调整完成日期';
@@ -4261,6 +4415,9 @@
       const todayStr = getTodayDateStr();
       const hasToday = w.entries.some(e => e.date === todayStr);
       document.getElementById('mainLogWeightBtnText').textContent = hasToday ? '更新今日体重' : '记录今日体重';
+
+      // 1.5 分阶段目标卡片
+      renderWeightStagesCard(w);
 
       // 2. 范围切换按钮样式
       const activePill = 'px-2.5 py-1 rounded-full transition bg-white text-[#141518] shadow-xs';
@@ -4335,10 +4492,14 @@
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
 
-      // 是否把目标体重线纳入坐标系（如果差距不太远则显示目标虚线）
+      // 是否把目标体重线 / 当前阶段线纳入坐标系
+      const stageTarget = w.currentStage ? w.currentStage.targetWeight : null;
       const includeTarget = Math.abs(minVal - w.targetWeight) <= Math.max(8, (maxVal - minVal) * 2.2);
-      const rawMax = includeTarget ? Math.max(maxVal, w.targetWeight) : maxVal;
-      const rawMin = includeTarget ? Math.min(minVal, w.targetWeight) : minVal;
+      const includeStage = stageTarget !== null && Math.abs(minVal - stageTarget) <= Math.max(8, (maxVal - minVal) * 2.2);
+      let rawMax = maxVal;
+      let rawMin = minVal;
+      if (includeTarget) { rawMax = Math.max(rawMax, w.targetWeight); rawMin = Math.min(rawMin, w.targetWeight); }
+      if (includeStage) { rawMax = Math.max(rawMax, stageTarget); rawMin = Math.min(rawMin, stageTarget); }
       const span = Math.max(1.2, rawMax - rawMin);
       const yMax = rawMax + span * 0.16;
       const yMin = Math.max(0, rawMin - span * 0.16);
@@ -4356,13 +4517,20 @@
         `;
       }).join('');
 
-      // 目标参考虚线
+      // 最终目标参考虚线 + 当前阶段目标参考虚线
       let targetLineHtml = '';
       if (w.targetWeight >= yMin && w.targetWeight <= yMax) {
         const ty = yFor(w.targetWeight).toFixed(1);
-        targetLineHtml = `
+        targetLineHtml += `
           <line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="#10B981" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85" />
-          <text x="${W - padR}" y="${(Number(ty) - 4).toFixed(1)}" text-anchor="end" fill="#059669" font-size="9.5" font-weight="600" class="num">目标 ${w.targetWeight.toFixed(1)}</text>
+          <text x="${W - padR}" y="${(Number(ty) - 4).toFixed(1)}" text-anchor="end" fill="#059669" font-size="9.5" font-weight="600" class="num">最终 ${w.targetWeight.toFixed(1)}</text>
+        `;
+      }
+      if (stageTarget !== null && Math.abs(stageTarget - w.targetWeight) >= 0.1 && stageTarget >= yMin && stageTarget <= yMax) {
+        const sy = yFor(stageTarget).toFixed(1);
+        targetLineHtml += `
+          <line x1="${padL}" y1="${sy}" x2="${W - padR}" y2="${sy}" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.9" />
+          <text x="${W - padR}" y="${(Number(sy) - 4).toFixed(1)}" text-anchor="end" fill="#B45309" font-size="9.5" font-weight="600" class="num">阶段 ${stageTarget.toFixed(1)}</text>
         `;
       }
 
@@ -4516,6 +4684,7 @@
       if (!state.weight) state.weight = getDefaultWeightState();
       if (!Array.isArray(state.weight.entries)) state.weight.entries = [];
 
+      const beforeStats = getWeightStats();
       const existingIdx = state.weight.entries.findIndex(e => e.date === dateStr);
       const isFirstEntry = state.weight.entries.length === 0;
       const prevMin = state.weight.entries.length > 0 ? Math.min(...state.weight.entries.map(e => e.value)) : null;
@@ -4530,7 +4699,6 @@
       }
       state.weight.entries.sort((a, b) => a.date.localeCompare(b.date));
 
-      // 若是第一笔记录且尚未手动改过起始体重，保持清爽一致
       selectedWeightEntryId = entryId;
       saveState();
       closeSheet('logWeightSheet');
@@ -4538,14 +4706,260 @@
       applyViewChrome();
 
       const w = getWeightStats();
+      const newlyDoneStages = w.stages.filter(st => {
+        const prev = beforeStats.stages.find(bs => bs.id === st.id);
+        return st.done && prev && !prev.done;
+      });
+
       if (w.isReached) {
         launchConfetti(90, 'debt');
-        showToast(`太棒了！已达成目标体重 ${val.toFixed(1)} ${w.unit}`);
+        showToast(`太棒了！已达成最终目标 ${val.toFixed(1)} ${w.unit}`);
+      } else if (newlyDoneStages.length > 0) {
+        const lastSt = newlyDoneStages[newlyDoneStages.length - 1];
+        launchConfetti(65, 'debt');
+        showToast(`恭喜达成阶段目标「${lastSt.title}」（${lastSt.targetWeight.toFixed(1)} ${w.unit}）！`);
       } else if (!isFirstEntry && prevMin !== null && val < prevMin) {
         showToast(`新低纪录！${val.toFixed(1)} ${w.unit}，继续保持`);
       } else {
         showToast(existingIdx >= 0 ? `已更新 ${dateStr} 体重：${val.toFixed(1)} ${w.unit}` : `已记录 ${dateStr} 体重：${val.toFixed(1)} ${w.unit}`);
       }
+    }
+
+    // ==================== 减重分阶段目标渲染与管理 ====================
+    function formatStageCountdown(days, done) {
+      if (done) return '已达成';
+      if (days > 0) return `还剩 ${days} 天`;
+      if (days === 0) return '今天截止';
+      return `超期 ${Math.abs(days)} 天`;
+    }
+
+    function renderWeightStagesCard(w) {
+      const box = document.getElementById('currentWeightStageBox');
+      const listWrap = document.getElementById('weightStagesListWrap');
+      const toggleBtn = document.getElementById('toggleWeightStagesBtn');
+      const subEl = document.getElementById('weightStagesSummarySub');
+
+      if (w.stages.length === 0) {
+        subEl.textContent = '暂未设置阶段目标';
+        box.innerHTML = `
+          <div class="rounded-[16px] bg-[#F4F5F7] px-4 py-3 flex items-center justify-between gap-3">
+            <span class="text-[12px] text-[#6B7280]">可按最终目标与日期拆成几个阶段时间点</span>
+            <button type="button" onclick="openWeightStagesSheet()" class="pressable shrink-0 px-3 h-8 rounded-full bg-[#141518] text-white text-[11px] font-semibold">设置阶段</button>
+          </div>
+        `;
+        listWrap.classList.add('hidden');
+        toggleBtn.classList.add('hidden');
+        return;
+      }
+
+      subEl.textContent = `已达成 ${w.completedStageCount} / ${w.stages.length} 个阶段`;
+
+      if (w.currentStage) {
+        const st = w.currentStage;
+        const cdText = formatStageCountdown(st.daysLeft, false);
+        const cdColor = st.daysLeft < 0 ? 'bg-[#EF4444]/10 text-[#DC2626]' : 'bg-[#EA580C]/10 text-[#C2410C]';
+        box.innerHTML = `
+          <div class="rounded-[18px] bg-[#F6F7F9] border border-black/[0.04] p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#EA580C] shrink-0"></span>
+                  <span class="text-[11px] font-semibold text-[#C2410C]">第 ${st.index + 1} 阶段 · 当前目标</span>
+                </div>
+                <div class="text-[15px] font-bold text-[#141518] mt-1 truncate">
+                  ${escapeHtml(st.title)} · <span class="num">${st.targetWeight.toFixed(1)} ${w.unit}</span>
+                </div>
+              </div>
+              <span class="num shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${cdColor}">${cdText}</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="h-2 rounded-full bg-[#E5E7EB] overflow-hidden">
+                <div class="h-full rounded-full bg-[#EA580C] transition-all duration-500" style="width:${st.pct.toFixed(1)}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-[#6B7280] num">
+                <span>截止 ${st.targetDate}${st.daysLeft > 0 && st.left > 0 ? ` · 约每周 -${st.weeklyPace.toFixed(2)} ${w.unit}` : ''}</span>
+                <span class="font-bold text-[#141518]">还差 ${st.left.toFixed(1)} ${w.unit}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="rounded-[18px] bg-[#10B981]/10 p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[14px] font-bold text-[#065F46]">全部 ${w.stages.length} 个阶段目标已达成！</div>
+              <div class="text-[11px] text-[#059669] mt-0.5">离最终目标 ${w.targetWeight.toFixed(1)} ${w.unit} 更近一步</div>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-[#10B981] text-white flex items-center justify-center font-bold">✓</div>
+          </div>
+        `;
+      }
+
+      toggleBtn.classList.toggle('hidden', w.stages.length <= 1);
+      listWrap.classList.toggle('hidden', !weightStagesExpanded);
+      document.getElementById('toggleWeightStagesText').textContent = weightStagesExpanded
+        ? '收起全部阶段'
+        : `查看全部 ${w.stages.length} 个阶段`;
+      document.getElementById('toggleWeightStagesChevron').style.transform = weightStagesExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+
+      listWrap.innerHTML = w.stages.map(st => {
+        const isCurrent = w.currentStage && w.currentStage.id === st.id;
+        return `
+          <div class="px-3.5 py-2.5 rounded-[14px] ${st.done ? 'bg-[#10B981]/[0.08]' : isCurrent ? 'bg-[#141518]/[0.04]' : 'bg-[#F6F7F9]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold ${
+                st.done ? 'bg-[#10B981] text-white' : isCurrent ? 'bg-[#141518] text-white' : 'bg-[#E5E7EB] text-[#6B7280]'
+              }">${st.done ? '✓' : st.index + 1}</div>
+              <div class="min-w-0">
+                <div class="text-[13px] font-semibold ${st.done ? 'text-[#065F46] line-through opacity-80' : 'text-[#141518]'} truncate">
+                  ${escapeHtml(st.title)} · <span class="num">${st.targetWeight.toFixed(1)} ${w.unit}</span>
+                </div>
+                <div class="num text-[11px] text-[#6B7280]">截止 ${st.targetDate}</div>
+              </div>
+            </div>
+            <span class="num shrink-0 text-[11px] font-bold ${st.done ? 'text-[#059669]' : st.daysLeft < 0 ? 'text-[#DC2626]' : 'text-[#EA580C]'}">
+              ${formatStageCountdown(st.daysLeft, st.done)}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleWeightStagesList() {
+      weightStagesExpanded = !weightStagesExpanded;
+      renderWeight();
+    }
+
+    function openWeightStagesSheet() {
+      const w = getWeightStats();
+      document.getElementById('weightStagesSheetSub').textContent =
+        `最终目标 ${w.targetWeight.toFixed(1)} ${w.unit}（${w.targetDate}），可按阶段拆体重与时间`;
+      document.getElementById('newWStageTitle').value = '';
+      document.getElementById('newWStageTarget').value = '';
+      document.getElementById('newWStageDate').value = getOffsetDateStr(Math.max(14, Math.floor(Math.max(30, w.daysLeft) / 2)));
+      renderWeightStagesEditor();
+      openSheet('weightStagesSheet');
+    }
+
+    function renderWeightStagesEditor() {
+      const w = getWeightStats();
+      document.getElementById('weightStageCountBadge').textContent = `${w.stages.length} 阶段`;
+      const el = document.getElementById('weightStagesEditList');
+      if (w.stages.length === 0) {
+        el.innerHTML = `<div class="py-4 text-center text-[12px] text-[#9CA3AF] bg-[#F4F5F7] rounded-[14px]">暂无分阶段目标，可点上方一键均分或在下方新增</div>`;
+        return;
+      }
+      el.innerHTML = w.stages.map(st => `
+        <div class="p-3 rounded-[16px] bg-[#F4F5F7] space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 text-white ${st.done ? 'bg-[#10B981]' : 'bg-[#141518]'}">${st.done ? '✓' : st.index + 1}</span>
+            <input type="text" value="${escapeHtml(st.title)}" oninput="updateWeightStage('${st.id}', 'title', this.value)"
+              class="flex-1 min-w-0 font-semibold text-[#141518] bg-transparent focus:outline-none" />
+            <div class="flex items-center gap-1 bg-white rounded-[10px] px-2 h-9 border border-black/[0.06] shrink-0">
+              <input type="number" inputmode="decimal" step="0.1" value="${st.targetWeight.toFixed(1)}"
+                onchange="updateWeightStage('${st.id}', 'targetWeight', this.value)"
+                class="num w-14 text-right font-bold text-[#EA580C] bg-transparent focus:outline-none" />
+              <span class="text-[11px] text-[#6B7280]">${w.unit}</span>
+            </div>
+            <button type="button" onclick="deleteWeightStage('${st.id}')" class="w-8 h-8 flex items-center justify-center text-[#9CA3AF] active:text-[#EF4444]">✕</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 pl-7">
+            <div class="flex items-center gap-1.5 text-[11px] text-[#6B7280]">
+              <span>阶段截止</span>
+              <input type="date" value="${st.targetDate}" onchange="updateWeightStage('${st.id}', 'targetDate', this.value)"
+                class="num bg-white rounded-[8px] px-2 h-8 border border-black/[0.06] font-semibold text-[#141518] focus:outline-none" />
+            </div>
+            <span class="num text-[11px] font-semibold ${st.done ? 'text-[#059669]' : 'text-[#EA580C]'}">${formatStageCountdown(st.daysLeft, st.done)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function autoSplitWeightStages(count) {
+      const w = getWeightStats();
+      if (w.startWeight <= w.targetWeight) {
+        showToast('请先设置低于起始体重的最终目标');
+        return;
+      }
+      const totalDays = Math.max(count * 7, w.daysLeft > 0 ? w.daysLeft : count * 30);
+      const totalDrop = w.startWeight - w.targetWeight;
+      const list = [];
+      for (let i = 1; i <= count; i++) {
+        const ratio = i / count;
+        const rawW = w.startWeight - totalDrop * ratio;
+        const stWeight = i === count ? w.targetWeight : round1(Math.round(rawW * 2) / 2);
+        const dayOffset = Math.max(1, Math.round(totalDays * ratio));
+        const stDate = i === count ? w.targetDate : getOffsetDateStr(dayOffset);
+        list.push({
+          id: `ws_${Date.now()}_${i}`,
+          title: i === count ? `最终阶段` : `第 ${i} 阶段`,
+          targetWeight: stWeight,
+          targetDate: stDate
+        });
+      }
+      if (!state.weight) state.weight = getDefaultWeightState();
+      state.weight.stages = list;
+      saveState();
+      renderWeightStagesEditor();
+      renderWeight();
+      showToast(`已均分为 ${count} 个阶段目标与截止日期`);
+    }
+
+    function updateWeightStage(id, field, val) {
+      if (!state.weight || !Array.isArray(state.weight.stages)) return;
+      const st = state.weight.stages.find(x => x.id === id);
+      if (!st) return;
+      if (field === 'targetWeight') {
+        const num = round1(Number(val) || 0);
+        if (num > 0) st.targetWeight = num;
+      } else if (field === 'targetDate') {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(val)) st.targetDate = val;
+      } else {
+        st.title = val;
+      }
+      saveState();
+      renderWeightStagesEditor();
+      renderWeight();
+    }
+
+    function deleteWeightStage(id) {
+      if (!state.weight || !Array.isArray(state.weight.stages)) return;
+      state.weight.stages = state.weight.stages.filter(x => x.id !== id);
+      saveState();
+      renderWeightStagesEditor();
+      renderWeight();
+    }
+
+    function addCustomWeightStage() {
+      const titleEl = document.getElementById('newWStageTitle');
+      const targetEl = document.getElementById('newWStageTarget');
+      const dateEl = document.getElementById('newWStageDate');
+      const title = titleEl.value.trim() || `第 ${((state.weight && state.weight.stages) || []).length + 1} 阶段`;
+      const targetWeight = round1(Number(targetEl.value) || 0);
+      const targetDate = dateEl.value;
+      if (targetWeight <= 0) {
+        showToast('请输入有效的阶段目标体重');
+        return;
+      }
+      if (!targetDate) {
+        showToast('请选择阶段完成时间');
+        return;
+      }
+      if (!state.weight) state.weight = getDefaultWeightState();
+      if (!Array.isArray(state.weight.stages)) state.weight.stages = [];
+      state.weight.stages.push({
+        id: `ws_c_${Date.now()}`,
+        title,
+        targetWeight,
+        targetDate
+      });
+      titleEl.value = '';
+      targetEl.value = '';
+      saveState();
+      renderWeightStagesEditor();
+      renderWeight();
+      showToast(`已添加阶段「${title}」`);
     }
 
     // 设定减重目标抽屉
