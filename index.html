@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="清债记账" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png?v=2" />
-  <title>清零 · 积蓄 · 减重</title>
+  <title>清零 · 积蓄 · 减重 · 心愿</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -306,22 +306,27 @@
         </div>
       </div>
 
-      <!-- 清零 / 积蓄 / 减重 原生分段切换 -->
-      <div class="grid grid-cols-3 p-1 rounded-[16px] bg-[#E8EAEF]/90 border border-black/[0.04]">
+      <!-- 清零 / 积蓄 / 减重 / 心愿 原生分段切换 -->
+      <div class="grid grid-cols-4 p-1 rounded-[16px] bg-[#E8EAEF]/90 border border-black/[0.04]">
         <button id="tabBtnDebt" type="button" onclick="switchView('debt')"
-          class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs">
+          class="pressable h-9 rounded-[12px] text-[12.5px] font-semibold flex items-center justify-center gap-1 transition-all bg-white text-[#141518] shadow-xs">
           <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
           <span>清零</span>
         </button>
         <button id="tabBtnSavings" type="button" onclick="switchView('savings')"
-          class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]">
+          class="pressable h-9 rounded-[12px] text-[12.5px] font-semibold flex items-center justify-center gap-1 transition-all text-[#6B7280]">
           <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
           <span>积蓄</span>
         </button>
         <button id="tabBtnWeight" type="button" onclick="switchView('weight')"
-          class="pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]">
+          class="pressable h-9 rounded-[12px] text-[12.5px] font-semibold flex items-center justify-center gap-1 transition-all text-[#6B7280]">
           <span class="w-1.5 h-1.5 rounded-full bg-[#EA580C]"></span>
           <span>减重</span>
+        </button>
+        <button id="tabBtnWish" type="button" onclick="switchView('wish')"
+          class="pressable h-9 rounded-[12px] text-[12.5px] font-semibold flex items-center justify-center gap-1 transition-all text-[#6B7280]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED]"></span>
+          <span>心愿</span>
         </button>
       </div>
     </header>
@@ -820,6 +825,55 @@
             <button onclick="openSheet('weightHistorySheet')" class="text-[12px] font-medium text-[#6B7280]">查看全部</button>
           </div>
           <div id="recentWeightList" class="space-y-2.5"></div>
+        </section>
+      </div>
+
+      <!-- ==================== 视图 D：心愿（三思防冲动虚拟存钱 · 不扣手头资金） ==================== -->
+      <div id="wishView" class="hidden space-y-4">
+        <!-- 1. 顶部想买总额汇总卡 -->
+        <section id="wishSummaryCard" class="rounded-[24px] bg-[#141518] text-white p-5 relative overflow-hidden shadow-[0_10px_28px_rgba(20,21,24,0.16)]">
+          <div class="pointer-events-none absolute -right-10 -top-12 w-40 h-40 rounded-full bg-[#7C3AED]/30 blur-2xl"></div>
+          <div class="relative flex items-start justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-medium text-white/60 tracking-wide">想买清单总额 · 虚拟存钱不扣手头资金</div>
+              <div class="mt-1.5 flex items-baseline gap-1">
+                <span class="text-[16px] font-semibold text-white/60">¥</span>
+                <span id="wishTotalTargetVal" class="num text-[30px] font-extrabold tracking-tight leading-none">0</span>
+              </div>
+              <div id="wishTotalSub" class="num text-[11px] text-white/60 mt-2">想买 0 件 · 虚拟已攒 ¥0 · 已买共花 ¥0</div>
+            </div>
+            <button id="openNewWishBtn" type="button" onclick="openWishFormSheet()"
+              class="pressable shrink-0 h-9 px-3.5 rounded-full bg-white/15 hover:bg-white/20 text-white text-[12px] font-semibold border border-white/10">
+              + 添加心愿
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. 想买的物品清单（至少虚拟存 3 次且攒满才可标记已购买） -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <h2 class="text-[15px] font-bold text-[#141518]">想买的东西</h2>
+              <p class="text-[11px] text-[#6B7280] mt-0.5">三思而后买 · 至少虚拟存 3 次且攒满才能点「已购买」</p>
+            </div>
+            <span id="wishActiveCountBadge" class="num text-[12px] font-semibold text-[#7C3AED]">0 件</span>
+          </div>
+          <div id="wishActiveList" class="space-y-3"></div>
+        </section>
+
+        <!-- 3. 已购买清单（督促少消费：显示买了什么、总共花了多少钱） -->
+        <section id="wishPurchasedSection" class="card p-5 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[15px] font-bold text-[#141518]">已购买清单</h3>
+              <p class="text-[11px] text-[#6B7280] mt-0.5">直面真实消费记录，时刻提醒自己理性少买</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] text-[#6B7280]">累计已花</div>
+              <div id="wishPurchasedTotalVal" class="num text-[16px] font-extrabold text-[#DC2626]">¥0</div>
+            </div>
+          </div>
+          <div id="wishPurchasedList" class="space-y-2.5"></div>
         </section>
       </div>
 
@@ -1500,6 +1554,111 @@
     </div>
   </div>
 
+  <!-- ==================== 抽屉 14：添加/编辑想买的心愿 ==================== -->
+  <div id="wishFormSheet" class="sheet-backdrop" onclick="backdropClose(event, 'wishFormSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="wishFormTitle" class="text-[18px] font-bold text-[#141518]">添加想买的东西</h3>
+          <p class="text-[12px] text-[#6B7280] mt-0.5">先放进心愿单冷静攒钱，满 3 次思考再决定买不买</p>
+        </div>
+        <button onclick="closeSheet('wishFormSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">物品名称</div>
+        <input id="wishNameInput" type="text" maxlength="24" placeholder="如：降噪耳机、机械键盘、咖啡机"
+          class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25" />
+      </div>
+
+      <div class="rounded-[20px] bg-[#F4F5F7] p-4">
+        <div class="text-[12px] text-[#6B7280]">物品价格</div>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span class="text-[22px] font-bold text-[#141518]/50">¥</span>
+          <input id="wishPriceInput" type="number" inputmode="decimal" min="1" step="1" placeholder="999"
+            class="num w-full text-[30px] font-extrabold text-[#141518] bg-transparent focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-semibold text-[#6B7280]">为什么想买（可选）</div>
+        <input id="wishReasonInput" type="text" maxlength="40" placeholder="写下理由，下次再看时问问自己还需不需要"
+          class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+      </div>
+
+      <button onclick="saveWishItem()" class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+        保存心愿
+      </button>
+
+      <!-- 编辑已有心愿时：显示虚拟存入记录 + 拔草/删除 -->
+      <div id="wishEditExtraWrap" class="hidden space-y-3 pt-2 border-t border-black/[0.06]">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[12px]">
+            <span class="font-semibold text-[#6B7280]">虚拟存入记录（思考足迹）</span>
+            <span id="wishEditDepositCount" class="num font-semibold text-[#7C3AED]">0 次</span>
+          </div>
+          <div id="wishEditDepositList" class="space-y-1.5"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="abandonEditingWish()" class="pressable h-11 rounded-[14px] bg-[#10B981]/10 text-[#059669] text-[13px] font-semibold">
+            成功拔草（不买了）
+          </button>
+          <button type="button" onclick="deleteEditingWish()" class="pressable h-11 rounded-[14px] bg-[#EF4444]/[0.08] text-[#EF4444] text-[13px] font-semibold">
+            删除心愿
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 15：心愿虚拟存钱（不扣实际手头资金） ==================== -->
+  <div id="wishDepositSheet" class="sheet-backdrop" onclick="backdropClose(event, 'wishDepositSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="wishDepositTitle" class="text-[18px] font-bold text-[#141518]">虚拟存一笔</h3>
+          <p id="wishDepositSub" class="text-[12px] text-[#6B7280] mt-0.5">第 1 次思考存钱 · 满 3 次且攒满可买</p>
+        </div>
+        <button onclick="closeSheet('wishDepositSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- 明确提示虚拟存钱不扣实际手头资金 -->
+      <div class="px-3.5 py-2.5 rounded-[14px] bg-[#7C3AED]/[0.08] text-[12px] text-[#5B21B6] font-medium flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED] shrink-0"></span>
+        <span>纯虚拟记账攒钱，<strong>不会扣除</strong>你的实际手头资金</span>
+      </div>
+
+      <div class="rounded-[22px] bg-[#F4F5F7] p-4 space-y-3">
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="text-[#6B7280]">本次虚拟存入</span>
+          <span id="wishDepositLeftHint" class="num font-semibold text-[#141518]">还差 ¥0</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[24px] font-bold text-[#141518]/50">¥</span>
+          <input id="wishDepositAmountInput" type="number" inputmode="decimal" min="0.01" step="1" placeholder="0"
+            oninput="updateWishDepositPreview()"
+            class="num w-full text-[34px] font-extrabold text-[#141518] bg-transparent focus:outline-none leading-tight" />
+        </div>
+        <div class="pt-3 border-t border-black/[0.06] flex items-center justify-between text-[12px]">
+          <span id="wishDepositPreviewText" class="text-[#6B7280]">输入金额，预览虚拟攒钱进度</span>
+          <span id="wishDepositPreviewPct" class="num font-bold text-[#7C3AED]"></span>
+        </div>
+      </div>
+
+      <div id="wishDepositQuickChips" class="flex flex-wrap gap-2"></div>
+
+      <input id="wishDepositNoteInput" type="text" maxlength="40" placeholder="冷静想想：这次为什么还是想要它？（可选）"
+        class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25" />
+
+      <button id="confirmWishDepositBtn" onclick="confirmWishDeposit()"
+        class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+        确认虚拟存入
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== 抽屉 8B：新建存钱项目 ==================== -->
   <div id="newSavingsProjectSheet" class="sheet-backdrop" onclick="backdropClose(event, 'newSavingsProjectSheet')">
     <div class="sheet-panel space-y-4">
@@ -1838,7 +1997,9 @@
         repayments: [],
         savingsProjects: [defaultProj],
         activeSavingsId: defaultProj.id,
-        weight: getDefaultWeightState()
+        weight: getDefaultWeightState(),
+        wishItems: [],
+        wishAbandonedSaved: 0
       };
     }
 
@@ -1920,7 +2081,32 @@
           : []
       };
 
-      const validViews = ['debt', 'savings', 'weight'];
+      const wishItems = Array.isArray(parsed.wishItems)
+        ? parsed.wishItems
+            .filter(it => it && typeof it.name === 'string' && Number(it.price) > 0)
+            .map((it, idx) => ({
+              id: it.id || `wish_${Date.now()}_${idx}`,
+              name: it.name.trim(),
+              price: round2(Math.max(1, Number(it.price) || 0)),
+              reason: typeof it.reason === 'string' ? it.reason.trim() : '',
+              purchased: Boolean(it.purchased),
+              purchasedAt: it.purchasedAt || '',
+              createdAt: it.createdAt || getTodayDateStr(),
+              deposits: Array.isArray(it.deposits)
+                ? it.deposits
+                    .filter(d => d && Number(d.amount) > 0)
+                    .map((d, j) => ({
+                      id: d.id || `wdp_${Date.now()}_${j}`,
+                      amount: round2(Number(d.amount) || 0),
+                      note: typeof d.note === 'string' ? d.note : '',
+                      date: d.date || getNowTimeStr()
+                    }))
+                : []
+            }))
+        : [];
+      const wishAbandonedSaved = round2(Math.max(0, Number(parsed.wishAbandonedSaved) || 0));
+
+      const validViews = ['debt', 'savings', 'weight', 'wish'];
       return {
         ...defaults,
         ...parsed,
@@ -1929,7 +2115,9 @@
         debtChanges: Array.isArray(parsed.debtChanges) ? parsed.debtChanges : [],
         savingsProjects: projects,
         activeSavingsId,
-        weight
+        weight,
+        wishItems,
+        wishAbandonedSaved
       };
     }
 
@@ -1995,9 +2183,11 @@
     let selectedWeightEntryId = null;
     let editingWeightUnit = 'kg';
     let weightStagesExpanded = false;
+    let editingWishId = null;
+    let depositWishId = null;
 
     function switchView(view) {
-      state.activeView = ['debt', 'savings', 'weight'].includes(view) ? view : 'debt';
+      state.activeView = ['debt', 'savings', 'weight', 'wish'].includes(view) ? view : 'debt';
       saveState();
       applyViewChrome();
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -2008,6 +2198,9 @@
         openSheet('savingsHistorySheet');
       } else if (state.activeView === 'weight') {
         openSheet('weightHistorySheet');
+      } else if (state.activeView === 'wish') {
+        const sec = document.getElementById('wishPurchasedSection');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
         openSheet('historySheet');
       }
@@ -2018,12 +2211,14 @@
       document.getElementById('debtView').classList.toggle('hidden', view !== 'debt');
       document.getElementById('savingsView').classList.toggle('hidden', view !== 'savings');
       document.getElementById('weightView').classList.toggle('hidden', view !== 'weight');
+      document.getElementById('wishView').classList.toggle('hidden', view !== 'wish');
 
-      const activeCls = 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-[#141518] shadow-xs';
-      const idleCls = 'pressable h-9 rounded-[12px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all text-[#6B7280]';
+      const activeCls = 'pressable h-9 rounded-[12px] text-[12.5px] font-semibold flex items-center justify-center gap-1 transition-all bg-white text-[#141518] shadow-xs';
+      const idleCls = 'pressable h-9 rounded-[12px] text-[12.5px] font-semibold flex items-center justify-center gap-1 transition-all text-[#6B7280]';
       document.getElementById('tabBtnDebt').className = view === 'debt' ? activeCls : idleCls;
       document.getElementById('tabBtnSavings').className = view === 'savings' ? activeCls : idleCls;
       document.getElementById('tabBtnWeight').className = view === 'weight' ? activeCls : idleCls;
+      document.getElementById('tabBtnWish').className = view === 'wish' ? activeCls : idleCls;
 
       const dot = document.getElementById('headerBrandDot');
       const title = document.getElementById('headerBrandTitle');
@@ -2046,6 +2241,13 @@
         } else {
           sub.textContent = `坚持每日记录，看清长期下降趋势`;
         }
+      } else if (view === 'wish') {
+        const ws = getWishStats();
+        dot.style.backgroundColor = '#7C3AED';
+        title.textContent = '心愿';
+        sub.textContent = ws.activeItems.length > 0
+          ? `想买总额 ¥${formatMoney(ws.activeTotalPrice)} · 三思后再买，克制消费`
+          : '三思而后买 · 虚拟存钱满 3 次再下单';
       } else {
         const d = getStats();
         dot.style.backgroundColor = '#10B981';
@@ -2248,9 +2450,10 @@
       // 5. 设置开关同步
       document.getElementById('soundToggle').checked = state.soundEnabled !== false;
 
-      // 6. 独立积蓄板块 & 减重板块渲染
+      // 6. 独立积蓄、减重、心愿板块渲染
       renderSavings(animateHero);
       renderWeight();
+      renderWish();
       applyViewChrome();
     }
 
@@ -5066,6 +5269,471 @@
       renderWeight();
       applyViewChrome();
       showToast('已删除该条体重记录');
+    }
+
+    // ==================== 独立心愿板块逻辑（纯虚拟存钱 · 三思规则 · 已购督促） ====================
+    const WISH_MIN_THOUGHTS = 3;
+
+    function getWishItemSummary(item) {
+      const price = round2(Math.max(1, Number(item.price) || 0));
+      const deposits = Array.isArray(item.deposits) ? item.deposits : [];
+      const saved = round2(deposits.reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0));
+      const left = round2(Math.max(0, price - saved));
+      const percent = price <= 0 ? 100 : Math.min(100, (saved / price) * 100);
+      const count = deposits.length;
+      const thoughtsLeft = Math.max(0, WISH_MIN_THOUGHTS - count);
+      const canBuy = saved >= price && count >= WISH_MIN_THOUGHTS;
+      return { price, deposits, saved, left, percent, count, thoughtsLeft, canBuy };
+    }
+
+    function getWishStats() {
+      const items = Array.isArray(state.wishItems) ? state.wishItems : [];
+      const activeItems = items.filter(it => !it.purchased);
+      const purchasedItems = items
+        .filter(it => it.purchased)
+        .sort((a, b) => (b.purchasedAt || '').localeCompare(a.purchasedAt || ''));
+
+      let activeTotalPrice = 0;
+      let activeTotalSaved = 0;
+      activeItems.forEach(it => {
+        const sm = getWishItemSummary(it);
+        activeTotalPrice = round2(activeTotalPrice + sm.price);
+        activeTotalSaved = round2(activeTotalSaved + Math.min(sm.price, sm.saved));
+      });
+
+      const purchasedTotalSpent = round2(
+        purchasedItems.reduce((s, it) => s + Math.max(0, Number(it.price) || 0), 0)
+      );
+      const abandonedSaved = round2(Math.max(0, Number(state.wishAbandonedSaved) || 0));
+
+      return {
+        activeItems,
+        purchasedItems,
+        activeTotalPrice,
+        activeTotalSaved,
+        purchasedTotalSpent,
+        abandonedSaved
+      };
+    }
+
+    function renderWish() {
+      const ws = getWishStats();
+
+      // 1. 顶部想买总额卡
+      document.getElementById('wishTotalTargetVal').textContent = formatMoney(ws.activeTotalPrice);
+      const abandonStr = ws.abandonedSaved > 0 ? ` · 拔草省下 ¥${formatMoney(ws.abandonedSaved)}` : '';
+      document.getElementById('wishTotalSub').textContent =
+        `想买 ${ws.activeItems.length} 件 · 虚拟已攒 ¥${formatMoney(ws.activeTotalSaved)} · 已买共花 ¥${formatMoney(ws.purchasedTotalSpent)}${abandonStr}`;
+
+      // 2. 想买清单
+      document.getElementById('wishActiveCountBadge').textContent = `${ws.activeItems.length} 件`;
+      const activeEl = document.getElementById('wishActiveList');
+      if (ws.activeItems.length === 0) {
+        activeEl.innerHTML = `
+          <div class="card p-6 text-center space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-full bg-[#7C3AED]/10 text-[#7C3AED] flex items-center justify-center text-lg font-bold">✦</div>
+            <div class="space-y-1">
+              <div class="text-[14px] font-bold text-[#141518]">心愿单空空如也</div>
+              <div class="text-[12px] text-[#6B7280]">有想买的东西时先加进来，冷静虚拟存够 3 次再买，能帮你挡掉大半冲动消费</div>
+            </div>
+            <button type="button" onclick="openWishFormSheet()" class="pressable px-4 h-9 rounded-full bg-[#141518] text-white text-[12px] font-semibold">
+              + 添加第一个心愿
+            </button>
+          </div>
+        `;
+      } else {
+        activeEl.innerHTML = ws.activeItems.map(it => {
+          const sm = getWishItemSummary(it);
+          // 三思 3 点指示器
+          const dotsHtml = [1, 2, 3].map(n => {
+            const lit = sm.count >= n;
+            return `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                lit ? 'bg-[#7C3AED]/15 text-[#6D28D9]' : 'bg-[#F2F3F6] text-[#9CA3AF]'
+              }">
+                <span class="w-1.5 h-1.5 rounded-full ${lit ? 'bg-[#7C3AED]' : 'bg-[#D1D5DB]'}"></span>
+                <span>第${n}思</span>
+              </span>
+            `;
+          }).join('');
+
+          let buyLabel = '标记已购买';
+          if (sm.canBuy) {
+            buyLabel = '已三思 · 标记已购买';
+          } else if (sm.left === 0 && sm.thoughtsLeft > 0) {
+            buyLabel = `已攒满 · 还差 ${sm.thoughtsLeft} 次思考`;
+          } else if (sm.left > 0 && sm.thoughtsLeft === 0) {
+            buyLabel = `已三思 · 还差 ¥${formatMoney(sm.left)}`;
+          } else {
+            buyLabel = `还差 ¥${formatMoney(sm.left)} · 差 ${sm.thoughtsLeft} 次`;
+          }
+
+          return `
+            <div class="card p-4 space-y-3.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[16px] font-bold text-[#141518] truncate">${escapeHtml(it.name)}</span>
+                  </div>
+                  ${it.reason ? `<div class="text-[12px] text-[#6B7280] mt-0.5 truncate">${escapeHtml(it.reason)}</div>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="num text-[17px] font-extrabold text-[#141518]">¥${formatMoney(sm.price)}</span>
+                  <button type="button" onclick="openWishFormSheet('${it.id}')" class="pressable px-2.5 h-7 rounded-full bg-[#F2F3F6] text-[#6B7280] text-[11px] font-semibold">管理</button>
+                </div>
+              </div>
+
+              <!-- 虚拟存钱进度条 -->
+              <div class="space-y-1.5">
+                <div class="h-2 rounded-full bg-[#ECEEF2] overflow-hidden">
+                  <div class="h-full rounded-full bg-[#7C3AED] transition-all duration-500" style="width:${sm.percent.toFixed(1)}%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[12px] num">
+                  <span class="text-[#6B7280]">虚拟已攒 <strong class="text-[#141518]">¥${formatMoney(sm.saved)}</strong> / ¥${formatMoney(sm.price)}</span>
+                  <span class="font-bold text-[#7C3AED]">${sm.percent.toFixed(0)}%</span>
+                </div>
+              </div>
+
+              <!-- 三思次数指示条 -->
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">${dotsHtml}</div>
+                <span class="num text-[11px] text-[#6B7280]">已存 ${sm.count} 次${sm.count >= WISH_MIN_THOUGHTS ? ' · 已过三思' : ''}</span>
+              </div>
+
+              <!-- 操作按钮行 -->
+              <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+                <button type="button" onclick="openWishDepositSheet('${it.id}')"
+                  class="pressable h-10 rounded-[14px] bg-[#7C3AED]/10 text-[#6D28D9] text-[13px] font-semibold">
+                  + 虚拟存一笔
+                </button>
+                <button type="button" onclick="markWishPurchased('${it.id}')"
+                  class="pressable h-10 rounded-[14px] text-[12px] font-semibold px-2 truncate ${
+                    sm.canBuy
+                      ? 'bg-[#141518] text-white shadow-xs'
+                      : 'bg-[#F2F3F6] text-[#9CA3AF]'
+                  }">
+                  ${buyLabel}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 3. 已购买清单与累计消费总额
+      document.getElementById('wishPurchasedTotalVal').textContent = `¥${formatMoney(ws.purchasedTotalSpent)}`;
+      const purEl = document.getElementById('wishPurchasedList');
+      if (ws.purchasedItems.length === 0) {
+        purEl.innerHTML = `
+          <div class="py-5 text-center rounded-[16px] bg-[#F6F7F9] text-[12px] text-[#9CA3AF]">
+            暂无已购买记录，保持克制就是最好的省钱
+          </div>
+        `;
+      } else {
+        purEl.innerHTML = ws.purchasedItems.map(it => {
+          const sm = getWishItemSummary(it);
+          return `
+            <div class="p-3.5 rounded-[16px] bg-[#F6F7F9] flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(it.name)}</span>
+                  <span class="num text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#7C3AED]/10 text-[#6D28D9]">想了 ${sm.count} 次</span>
+                </div>
+                <div class="text-[11px] text-[#9CA3AF] num mt-0.5">购买于 ${escapeHtml(it.purchasedAt || it.createdAt)}${it.reason ? ` · ${escapeHtml(it.reason)}` : ''}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="num text-[15px] font-extrabold text-[#DC2626]">-¥${formatMoney(sm.price)}</span>
+                <button type="button" onclick="restoreWishFromPurchased('${it.id}')" class="px-2 h-7 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] border border-black/[0.06]">撤回</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // 添加 / 编辑心愿抽屉
+    function openWishFormSheet(id = null) {
+      editingWishId = id;
+      const extraWrap = document.getElementById('wishEditExtraWrap');
+      if (id) {
+        const it = (state.wishItems || []).find(x => x.id === id);
+        if (!it) return;
+        document.getElementById('wishFormTitle').textContent = '管理心愿物品';
+        document.getElementById('wishNameInput').value = it.name;
+        document.getElementById('wishPriceInput').value = it.price;
+        document.getElementById('wishReasonInput').value = it.reason || '';
+        extraWrap.classList.remove('hidden');
+        renderWishEditDeposits(it);
+      } else {
+        document.getElementById('wishFormTitle').textContent = '添加想买的东西';
+        document.getElementById('wishNameInput').value = '';
+        document.getElementById('wishPriceInput').value = '';
+        document.getElementById('wishReasonInput').value = '';
+        extraWrap.classList.add('hidden');
+      }
+      openSheet('wishFormSheet');
+    }
+
+    function renderWishEditDeposits(item) {
+      const deps = [...(item.deposits || [])].reverse();
+      document.getElementById('wishEditDepositCount').textContent = `${deps.length} 次`;
+      const el = document.getElementById('wishEditDepositList');
+      if (deps.length === 0) {
+        el.innerHTML = `<div class="py-3 text-center text-[11px] text-[#9CA3AF] bg-[#F4F5F7] rounded-[12px]">还没有虚拟存入记录</div>`;
+        return;
+      }
+      el.innerHTML = deps.map(d => `
+        <div class="px-3 py-2 rounded-[12px] bg-[#F4F5F7] flex items-center justify-between gap-2 text-[12px]">
+          <div class="min-w-0">
+            <div class="font-medium text-[#141518] truncate">${escapeHtml(d.note || '虚拟存钱打卡')}</div>
+            <div class="text-[10px] text-[#9CA3AF] num">${escapeHtml(d.date)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="num font-bold text-[#7C3AED]">+¥${formatMoney(d.amount)}</span>
+            <button type="button" onclick="undoWishDeposit('${item.id}', '${d.id}')" class="px-2 h-6 rounded-full bg-white text-[10px] font-semibold text-[#6B7280] border border-black/[0.06]">撤销</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveWishItem() {
+      const name = document.getElementById('wishNameInput').value.trim();
+      const price = round2(Math.max(0, Number(document.getElementById('wishPriceInput').value) || 0));
+      const reason = document.getElementById('wishReasonInput').value.trim();
+      if (!name) {
+        showToast('请填写想买的物品名称');
+        return;
+      }
+      if (price <= 0) {
+        showToast('请填写大于 0 的物品价格');
+        return;
+      }
+      if (!Array.isArray(state.wishItems)) state.wishItems = [];
+
+      if (editingWishId) {
+        const it = state.wishItems.find(x => x.id === editingWishId);
+        if (it) {
+          it.name = name;
+          it.price = price;
+          it.reason = reason;
+        }
+        showToast(`已更新心愿「${name}」`);
+      } else {
+        state.wishItems.unshift({
+          id: `wish_${Date.now()}`,
+          name,
+          price,
+          reason,
+          purchased: false,
+          purchasedAt: '',
+          createdAt: getTodayDateStr(),
+          deposits: []
+        });
+        showToast(`已将「${name}」加入心愿单`);
+      }
+
+      saveState();
+      closeSheet('wishFormSheet');
+      renderWish();
+      applyViewChrome();
+    }
+
+    function undoWishDeposit(wishId, depId) {
+      const it = (state.wishItems || []).find(x => x.id === wishId);
+      if (!it || !Array.isArray(it.deposits)) return;
+      it.deposits = it.deposits.filter(d => d.id !== depId);
+      saveState();
+      renderWishEditDeposits(it);
+      renderWish();
+      applyViewChrome();
+      showToast('已撤销该笔虚拟存入');
+    }
+
+    function abandonEditingWish() {
+      const it = (state.wishItems || []).find(x => x.id === editingWishId);
+      if (!it) return;
+      state.wishAbandonedSaved = round2((Number(state.wishAbandonedSaved) || 0) + (Number(it.price) || 0));
+      state.wishItems = state.wishItems.filter(x => x.id !== editingWishId);
+      editingWishId = null;
+      saveState();
+      closeSheet('wishFormSheet');
+      renderWish();
+      applyViewChrome();
+      showToast(`太棒了！成功拔草「${it.name}」，省下 ¥${formatMoney(it.price)}`);
+    }
+
+    function deleteEditingWish() {
+      const it = (state.wishItems || []).find(x => x.id === editingWishId);
+      if (!it) return;
+      if (!window.confirm(`确认删除心愿「${it.name}」？`)) return;
+      state.wishItems = state.wishItems.filter(x => x.id !== editingWishId);
+      editingWishId = null;
+      saveState();
+      closeSheet('wishFormSheet');
+      renderWish();
+      applyViewChrome();
+      showToast(`已删除「${it.name}」`);
+    }
+
+    // 虚拟存一笔抽屉（绝不扣除实际手头资金）
+    function openWishDepositSheet(id) {
+      const it = (state.wishItems || []).find(x => x.id === id);
+      if (!it) return;
+      depositWishId = id;
+      const sm = getWishItemSummary(it);
+      const nextStep = sm.count + 1;
+
+      document.getElementById('wishDepositTitle').textContent = `往「${it.name}」虚拟存一笔`;
+      document.getElementById('wishDepositSub').textContent =
+        `即将完成第 ${nextStep} 次思考（需至少 ${WISH_MIN_THOUGHTS} 次且攒满 ¥${formatMoney(sm.price)}）`;
+      document.getElementById('wishDepositLeftHint').textContent = sm.left > 0
+        ? `还差 ¥${formatMoney(sm.left)}`
+        : '金额已攒满（补足思考次数）';
+      document.getElementById('wishDepositNoteInput').value = '';
+
+      // 智能推荐拆分金额：如果还没到第3次，推荐均分剩余金额，留出后续思考空间
+      const remainingSteps = Math.max(1, WISH_MIN_THOUGHTS - sm.count);
+      const suggested = sm.left > 0
+        ? (remainingSteps > 1 ? round2(Math.ceil(sm.left / remainingSteps)) : sm.left)
+        : 1;
+      document.getElementById('wishDepositAmountInput').value = suggested;
+
+      const chips = [];
+      if (sm.left > 0 && remainingSteps > 1) {
+        chips.push({ label: `按剩余 ${remainingSteps} 次均分 ¥${formatMoney(suggested)}`, val: suggested, primary: true });
+      }
+      if (sm.left > 0) {
+        chips.push({ label: `直接补满 ¥${formatMoney(sm.left)}`, val: sm.left, primary: remainingSteps === 1 });
+      } else {
+        chips.push({ label: `再确认一次 ¥1`, val: 1, primary: true });
+      }
+      [100, 300, 500].forEach(v => {
+        if (sm.left <= 0 || v < sm.left) chips.push({ label: `¥${v}`, val: v });
+      });
+
+      const seen = new Set();
+      const uniqueChips = chips.filter(c => {
+        const k = round2(c.val);
+        if (k <= 0 || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).slice(0, 4);
+
+      document.getElementById('wishDepositQuickChips').innerHTML = uniqueChips.map(c => `
+        <button type="button" onclick="setWishDepositAmount(${round2(c.val)})"
+          class="pressable px-3 h-8 rounded-full text-[12px] font-semibold num ${
+            c.primary ? 'bg-[#7C3AED]/15 text-[#6D28D9]' : 'bg-[#F2F3F6] text-[#141518]'
+          }">${c.label}</button>
+      `).join('');
+
+      updateWishDepositPreview();
+      openSheet('wishDepositSheet');
+    }
+
+    function setWishDepositAmount(val) {
+      document.getElementById('wishDepositAmountInput').value = val;
+      updateWishDepositPreview();
+    }
+
+    function updateWishDepositPreview() {
+      const it = (state.wishItems || []).find(x => x.id === depositWishId);
+      if (!it) return;
+      const sm = getWishItemSummary(it);
+      const amt = round2(Math.max(0, Number(document.getElementById('wishDepositAmountInput').value) || 0));
+      const nextSaved = round2(sm.saved + amt);
+      const nextPct = sm.price <= 0 ? 100 : Math.min(100, (nextSaved / sm.price) * 100);
+      const nextCount = sm.count + (amt > 0 ? 1 : 0);
+      const nextThoughtsLeft = Math.max(0, WISH_MIN_THOUGHTS - nextCount);
+
+      const textEl = document.getElementById('wishDepositPreviewText');
+      const pctEl = document.getElementById('wishDepositPreviewPct');
+      const btn = document.getElementById('confirmWishDepositBtn');
+
+      if (amt <= 0) {
+        textEl.textContent = '输入大于 0 的虚拟存入金额';
+        pctEl.textContent = '';
+        btn.textContent = '确认虚拟存入';
+        return;
+      }
+
+      if (nextSaved >= sm.price && nextThoughtsLeft === 0) {
+        textEl.textContent = '本次存入后已满 3 次思考且攒满，可解锁「已购买」';
+      } else if (nextSaved >= sm.price && nextThoughtsLeft > 0) {
+        textEl.textContent = `金额将攒满，还需再认真想 ${nextThoughtsLeft} 次并存入`;
+      } else {
+        textEl.textContent = `存后还差 ¥${formatMoney(Math.max(0, sm.price - nextSaved))} · 已思考 ${nextCount}/${WISH_MIN_THOUGHTS} 次`;
+      }
+      pctEl.textContent = `${sm.percent.toFixed(0)}% → ${nextPct.toFixed(0)}%`;
+      btn.textContent = `确认虚拟存入 ¥${formatMoney(amt)}（第 ${nextCount} 思）`;
+    }
+
+    function confirmWishDeposit() {
+      const it = (state.wishItems || []).find(x => x.id === depositWishId);
+      if (!it) return;
+      const amt = round2(Math.max(0, Number(document.getElementById('wishDepositAmountInput').value) || 0));
+      if (amt <= 0) {
+        showToast('请输入大于 0 的虚拟存入金额');
+        return;
+      }
+      const note = document.getElementById('wishDepositNoteInput').value.trim();
+      if (!Array.isArray(it.deposits)) it.deposits = [];
+      // 注意：纯虚拟存钱，绝对不修改 state.cashOnHand
+      it.deposits.push({
+        id: `wdp_${Date.now()}`,
+        amount: amt,
+        note: note || `第 ${it.deposits.length + 1} 次认真考虑后存入`,
+        date: getNowTimeStr()
+      });
+
+      saveState();
+      closeSheet('wishDepositSheet');
+      renderWish();
+      applyViewChrome();
+
+      const after = getWishItemSummary(it);
+      if (after.canBuy) {
+        showToast(`已满 3 次思考且攒满 ¥${formatMoney(after.price)}，可以决定是否购买了`);
+      } else {
+        showToast(`虚拟存入 +¥${formatMoney(amt)}（第 ${after.count}/${WISH_MIN_THOUGHTS} 次思考，未扣手头资金）`);
+      }
+    }
+
+    // 标记已购买（严格校验：必须攒满 AND 至少存过 3 次）
+    function markWishPurchased(id) {
+      const it = (state.wishItems || []).find(x => x.id === id);
+      if (!it) return;
+      const sm = getWishItemSummary(it);
+
+      if (sm.count < WISH_MIN_THOUGHTS && sm.left > 0) {
+        showToast(`还差 ¥${formatMoney(sm.left)}，且需至少虚拟存满 ${WISH_MIN_THOUGHTS} 次（当前 ${sm.count} 次）`);
+        return;
+      }
+      if (sm.count < WISH_MIN_THOUGHTS) {
+        showToast(`金额虽已攒满，但只存过 ${sm.count} 次，至少想满 ${WISH_MIN_THOUGHTS} 次才能购买`);
+        return;
+      }
+      if (sm.left > 0) {
+        showToast(`已过三思，还差 ¥${formatMoney(sm.left)} 虚拟存满即可购买`);
+        return;
+      }
+
+      it.purchased = true;
+      it.purchasedAt = getTodayDateStr();
+      saveState();
+      renderWish();
+      applyViewChrome();
+      showToast(`已将「${it.name}」记入已购买清单（-¥${formatMoney(sm.price)}）`);
+    }
+
+    function restoreWishFromPurchased(id) {
+      const it = (state.wishItems || []).find(x => x.id === id);
+      if (!it) return;
+      it.purchased = false;
+      it.purchasedAt = '';
+      saveState();
+      renderWish();
+      applyViewChrome();
+      showToast(`已将「${it.name}」移回想买清单`);
     }
 
     // ==================== 抽屉与 Toast 工具 ====================
