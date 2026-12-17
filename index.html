@@ -2564,7 +2564,9 @@
       if (wishTaskBox) {
         if (pendingWishTasks.length > 0) {
           wishTaskBox.classList.remove('hidden');
-          wishTaskBox.innerHTML = pendingWishTasks.map(m => `
+          wishTaskBox.innerHTML = pendingWishTasks.map(m => {
+            const stageRem = round2(Math.max(0, m.amount - m.filled));
+            return `
             <div class="rounded-[18px] bg-[#7C3AED]/[0.06] border border-[#7C3AED]/15 p-3.5 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
@@ -2572,14 +2574,15 @@
                   <span class="text-[11px] font-semibold text-[#6D28D9]">心愿分期任务 · 第 ${m.index + 1} 关</span>
                 </div>
                 <div class="text-[14px] font-bold text-[#141518] mt-0.5 truncate">${escapeHtml(m.title)}</div>
-                <div class="num text-[11px] text-[#6B7280] mt-0.5">待买单 ¥${formatMoney(m.left)}${m.reward ? ` · ${escapeHtml(m.reward)}` : ''}</div>
+                <div class="num text-[11px] text-[#6B7280] mt-0.5">待买单 ¥${formatMoney(stageRem)}${m.reward ? ` · ${escapeHtml(m.reward)}` : ''}</div>
               </div>
-              <button type="button" onclick="openRepaySheet(${m.left})"
+              <button type="button" onclick="openRepaySheet(${stageRem})"
                 class="pressable shrink-0 px-3 h-8 rounded-full bg-[#141518] text-white text-[11px] font-semibold">
                 去买单
               </button>
             </div>
-          `).join('');
+          `;
+          }).join('');
         } else {
           wishTaskBox.classList.add('hidden');
           wishTaskBox.innerHTML = '';
