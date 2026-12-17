@@ -1659,6 +1659,55 @@
     </div>
   </div>
 
+  <!-- ==================== 抽屉 16：确认实际购买（重新确认价格 + 真实扣手头资金） ==================== -->
+  <div id="wishPurchaseSheet" class="sheet-backdrop" onclick="backdropClose(event, 'wishPurchaseSheet')">
+    <div class="sheet-panel space-y-4">
+      <div class="w-10 h-1 bg-[#D4D6DC] rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="wishPurchaseTitle" class="text-[18px] font-bold text-[#141518]">确认实际购买</h3>
+          <p id="wishPurchaseSub" class="text-[12px] text-[#6B7280] mt-0.5">商品价格可能会变动，请确认最终实际成交价</p>
+        </div>
+        <button onclick="closeSheet('wishPurchaseSheet')" class="w-8 h-8 rounded-full bg-[#F2F3F6] text-[#6B7280] flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- 实际成交价格输入 -->
+      <div class="rounded-[22px] bg-[#F4F5F7] p-4 space-y-3">
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="text-[#6B7280]">实际购买价格</span>
+          <span id="wishPurchaseOrigHint" class="num text-[#9CA3AF]">原心愿价 ¥0</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[24px] font-bold text-[#141518]/50">¥</span>
+          <input id="wishActualPriceInput" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0"
+            oninput="updateWishPurchasePreview()"
+            class="num w-full text-[34px] font-extrabold text-[#141518] bg-transparent focus:outline-none leading-tight" />
+        </div>
+        <div class="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 text-[12px]">
+          <span id="wishPurchaseDiffBadge" class="text-[#6B7280]">与原心愿价一致</span>
+          <span id="wishPurchaseThoughtsBadge" class="num font-semibold text-[#7C3AED]">已思考 3 次</span>
+        </div>
+      </div>
+
+      <!-- 真实扣减手头资金预览条 -->
+      <div class="px-4 py-3 rounded-[16px] bg-[#FEF2F2] border border-[#EF4444]/15 space-y-1">
+        <div class="flex items-center justify-between text-[13px] font-semibold text-[#B91C1C]">
+          <span>将从实际手头资金扣除</span>
+          <span id="wishPurchaseDeductVal" class="num">-¥0</span>
+        </div>
+        <div id="wishPurchaseCashAfter" class="num text-[11px] text-[#991B1B]/75">当前手头资金 ¥3,900 → 购买后剩余 ¥3,900</div>
+      </div>
+
+      <input id="wishPurchaseNoteInput" type="text" maxlength="40" placeholder="购买备注（可选，如：大促到手价、线下实体店）"
+        class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
+
+      <button id="confirmWishPurchaseBtn" onclick="confirmWishPurchase()"
+        class="pressable w-full h-12 rounded-[16px] bg-[#141518] text-white font-semibold text-[15px]">
+        确认已购买并扣除手头资金
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== 抽屉 8B：新建存钱项目 ==================== -->
   <div id="newSavingsProjectSheet" class="sheet-backdrop" onclick="backdropClose(event, 'newSavingsProjectSheet')">
     <div class="sheet-panel space-y-4">
@@ -2091,6 +2140,10 @@
               reason: typeof it.reason === 'string' ? it.reason.trim() : '',
               purchased: Boolean(it.purchased),
               purchasedAt: it.purchasedAt || '',
+              actualPrice: Number(it.actualPrice) > 0 ? round2(Number(it.actualPrice)) : null,
+              purchaseNote: typeof it.purchaseNote === 'string' ? it.purchaseNote.trim() : '',
+              deductedCash: Boolean(it.deductedCash),
+              deductedAmount: Number(it.deductedAmount) > 0 ? round2(Number(it.deductedAmount)) : 0,
               createdAt: it.createdAt || getTodayDateStr(),
               deposits: Array.isArray(it.deposits)
                 ? it.deposits
@@ -2185,6 +2238,7 @@
     let weightStagesExpanded = false;
     let editingWishId = null;
     let depositWishId = null;
+    let purchasingWishId = null;
 
     function switchView(view) {
       state.activeView = ['debt', 'savings', 'weight', 'wish'].includes(view) ? view : 'debt';
@@ -5302,7 +5356,7 @@
       });
 
       const purchasedTotalSpent = round2(
-        purchasedItems.reduce((s, it) => s + Math.max(0, Number(it.price) || 0), 0)
+        purchasedItems.reduce((s, it) => s + Math.max(0, Number(it.actualPrice ?? it.price) || 0), 0)
       );
       const abandonedSaved = round2(Math.max(0, Number(state.wishAbandonedSaved) || 0));
 
@@ -5432,17 +5486,27 @@
       } else {
         purEl.innerHTML = ws.purchasedItems.map(it => {
           const sm = getWishItemSummary(it);
+          const paidPrice = round2(Number(it.actualPrice ?? sm.price) || sm.price);
+          const diff = round2(paidPrice - sm.price);
+          let diffTag = '';
+          if (diff < 0) {
+            diffTag = `<span class="num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#10B981]/10 text-[#059669]">省 ¥${formatMoney(Math.abs(diff))}</span>`;
+          } else if (diff > 0) {
+            diffTag = `<span class="num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#B45309]">涨 ¥${formatMoney(diff)}</span>`;
+          }
+          const subNote = it.purchaseNote || it.reason;
           return `
             <div class="p-3.5 rounded-[16px] bg-[#F6F7F9] flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(it.name)}</span>
                   <span class="num text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#7C3AED]/10 text-[#6D28D9]">想了 ${sm.count} 次</span>
+                  ${diffTag}
                 </div>
-                <div class="text-[11px] text-[#9CA3AF] num mt-0.5">购买于 ${escapeHtml(it.purchasedAt || it.createdAt)}${it.reason ? ` · ${escapeHtml(it.reason)}` : ''}</div>
+                <div class="text-[11px] text-[#9CA3AF] num mt-0.5">购买于 ${escapeHtml(it.purchasedAt || it.createdAt)}${it.deductedCash ? ' · 已扣手头资金' : ''}${subNote ? ` · ${escapeHtml(subNote)}` : ''}</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="num text-[15px] font-extrabold text-[#DC2626]">-¥${formatMoney(sm.price)}</span>
+                <span class="num text-[15px] font-extrabold text-[#DC2626]">-¥${formatMoney(paidPrice)}</span>
                 <button type="button" onclick="restoreWishFromPurchased('${it.id}')" class="px-2 h-7 rounded-full bg-white text-[11px] font-semibold text-[#6B7280] border border-black/[0.06]">撤回</button>
               </div>
             </div>
@@ -5698,7 +5762,7 @@
       }
     }
 
-    // 标记已购买（严格校验：必须攒满 AND 至少存过 3 次）
+    // 标记已购买（严格校验：必须攒满 AND 至少存过 3 次 → 弹出实际成交价与扣款确认）
     function markWishPurchased(id) {
       const it = (state.wishItems || []).find(x => x.id === id);
       if (!it) return;
@@ -5717,23 +5781,102 @@
         return;
       }
 
+      openWishPurchaseSheet(id);
+    }
+
+    function openWishPurchaseSheet(id) {
+      const it = (state.wishItems || []).find(x => x.id === id);
+      if (!it) return;
+      purchasingWishId = id;
+      const sm = getWishItemSummary(it);
+
+      document.getElementById('wishPurchaseTitle').textContent = `确认购买「${it.name}」`;
+      document.getElementById('wishPurchaseOrigHint').textContent = `原心愿价 ¥${formatMoney(sm.price)}`;
+      document.getElementById('wishPurchaseThoughtsBadge').textContent = `已思考 ${sm.count} 次`;
+      document.getElementById('wishActualPriceInput').value = sm.price;
+      document.getElementById('wishPurchaseNoteInput').value = '';
+      updateWishPurchasePreview();
+      openSheet('wishPurchaseSheet');
+    }
+
+    function updateWishPurchasePreview() {
+      const it = (state.wishItems || []).find(x => x.id === purchasingWishId);
+      if (!it) return;
+      const sm = getWishItemSummary(it);
+      const actual = round2(Math.max(0, Number(document.getElementById('wishActualPriceInput').value) || 0));
+      const cashNow = round2(Math.max(0, Number(state.cashOnHand) || 0));
+      const cashAfter = round2(Math.max(0, cashNow - actual));
+      const diff = round2(actual - sm.price);
+
+      const diffEl = document.getElementById('wishPurchaseDiffBadge');
+      if (actual <= 0) {
+        diffEl.className = 'text-[#DC2626] font-semibold';
+        diffEl.textContent = '请输入大于 0 的实际成交价格';
+      } else if (diff < 0) {
+        diffEl.className = 'num inline-flex items-center px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#059669] font-bold';
+        diffEl.textContent = `比原价省了 ¥${formatMoney(Math.abs(diff))}`;
+      } else if (diff > 0) {
+        diffEl.className = 'num inline-flex items-center px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#B45309] font-bold';
+        diffEl.textContent = `比原价多花 ¥${formatMoney(diff)}`;
+      } else {
+        diffEl.className = 'text-[#6B7280]';
+        diffEl.textContent = '与原心愿价一致';
+      }
+
+      document.getElementById('wishPurchaseDeductVal').textContent = `-¥${formatMoney(actual)}`;
+      document.getElementById('wishPurchaseCashAfter').textContent = actual > cashNow
+        ? `当前手头资金 ¥${formatMoney(cashNow)}（余额不足，扣款后将归零）`
+        : `当前手头资金 ¥${formatMoney(cashNow)} → 购买后剩余 ¥${formatMoney(cashAfter)}`;
+      document.getElementById('confirmWishPurchaseBtn').textContent = actual > 0
+        ? `确认购买 · 扣除手头资金 ¥${formatMoney(actual)}`
+        : '请输入实际价格';
+    }
+
+    function confirmWishPurchase() {
+      const it = (state.wishItems || []).find(x => x.id === purchasingWishId);
+      if (!it) return;
+      const actual = round2(Math.max(0, Number(document.getElementById('wishActualPriceInput').value) || 0));
+      if (actual <= 0) {
+        showToast('请输入大于 0 的实际成交价格');
+        return;
+      }
+
+      const cashBefore = round2(Math.max(0, Number(state.cashOnHand) || 0));
+      const deducted = round2(Math.min(cashBefore, actual));
+      state.cashOnHand = round2(Math.max(0, cashBefore - actual));
+
       it.purchased = true;
       it.purchasedAt = getTodayDateStr();
+      it.actualPrice = actual;
+      it.purchaseNote = document.getElementById('wishPurchaseNoteInput').value.trim();
+      it.deductedCash = true;
+      it.deductedAmount = deducted;
+
+      purchasingWishId = null;
       saveState();
-      renderWish();
-      applyViewChrome();
-      showToast(`已将「${it.name}」记入已购买清单（-¥${formatMoney(sm.price)}）`);
+      closeSheet('wishPurchaseSheet');
+      renderAll(true);
+      showToast(`已购入「${it.name}」实付 ¥${formatMoney(actual)}，已从手头资金扣除`);
     }
 
     function restoreWishFromPurchased(id) {
       const it = (state.wishItems || []).find(x => x.id === id);
       if (!it) return;
+      const refund = it.deductedCash ? round2(Number(it.deductedAmount ?? it.actualPrice ?? it.price) || 0) : 0;
+      if (refund > 0) {
+        state.cashOnHand = round2((Number(state.cashOnHand) || 0) + refund);
+      }
       it.purchased = false;
       it.purchasedAt = '';
+      it.actualPrice = null;
+      it.purchaseNote = '';
+      it.deductedCash = false;
+      it.deductedAmount = 0;
       saveState();
-      renderWish();
-      applyViewChrome();
-      showToast(`已将「${it.name}」移回想买清单`);
+      renderAll(true);
+      showToast(refund > 0
+        ? `已撤回「${it.name}」并返还手头资金 ¥${formatMoney(refund)}`
+        : `已将「${it.name}」移回想买清单`);
     }
 
     // ==================== 抽屉与 Toast 工具 ====================
