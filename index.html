@@ -432,6 +432,9 @@
         <!-- 当前冲刺小目标高亮卡 -->
         <div id="currentMilestoneBox"></div>
 
+        <!-- 来自「心愿」分期购入的专属买单任务 -->
+        <div id="wishDebtTasksBox" class="hidden space-y-2"></div>
+
         <!-- 折叠/展开全部阶段路线 -->
         <div id="milestoneListWrap" class="hidden space-y-2 pt-1"></div>
 
@@ -1689,8 +1692,28 @@
         </div>
       </div>
 
-      <!-- 真实扣减手头资金预览条 -->
-      <div class="px-4 py-3 rounded-[16px] bg-[#FEF2F2] border border-[#EF4444]/15 space-y-1">
+      <!-- 支付方式切换：全款 / 分期 -->
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="payModeFullBtn" type="button" onclick="pickWishPayMode('full')"
+            class="pressable h-11 rounded-[14px] text-[13px] font-semibold bg-[#141518] text-white">
+            全款购买（扣手头资金）
+          </button>
+          <button id="payModeInstBtn" type="button" onclick="pickWishPayMode('installment')"
+            class="pressable h-11 rounded-[14px] text-[13px] font-semibold bg-[#F4F5F7] text-[#141518]">
+            分期购买（同步到负债）
+          </button>
+        </div>
+
+        <!-- 分期期数选择（仅选分期时显示） -->
+        <div id="wishInstallmentPickerWrap" class="hidden flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[14px] bg-[#F4F5F7]">
+          <span class="text-[12px] font-semibold text-[#6B7280] shrink-0">分期期数</span>
+          <div id="wishInstallmentChips" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- 全款：真实扣减手头资金预览条 -->
+      <div id="wishFullPayPreviewBox" class="px-4 py-3 rounded-[16px] bg-[#FEF2F2] border border-[#EF4444]/15 space-y-1">
         <div class="flex items-center justify-between text-[13px] font-semibold text-[#B91C1C]">
           <span>将从实际手头资金扣除</span>
           <span id="wishPurchaseDeductVal" class="num">-¥0</span>
@@ -1698,7 +1721,17 @@
         <div id="wishPurchaseCashAfter" class="num text-[11px] text-[#991B1B]/75">当前手头资金 ¥3,900 → 购买后剩余 ¥3,900</div>
       </div>
 
-      <input id="wishPurchaseNoteInput" type="text" maxlength="40" placeholder="购买备注（可选，如：大促到手价、线下实体店）"
+      <!-- 分期：同步负债 + 生成「为你的心愿买单」任务预览条 -->
+      <div id="wishInstPayPreviewBox" class="hidden px-4 py-3 rounded-[16px] bg-[#FFFBEB] border border-[#F59E0B]/25 space-y-1.5">
+        <div class="flex items-center justify-between text-[13px] font-semibold text-[#B45309]">
+          <span>将同步计入「清零」总负债</span>
+          <span id="wishInstDebtAddVal" class="num">+¥0</span>
+        </div>
+        <div id="wishInstDebtAfter" class="num text-[11px] text-[#92400E]/80">总负债 ¥9,100 → ¥9,100（不扣手头资金）</div>
+        <div id="wishInstTaskPreview" class="text-[11px] font-semibold text-[#6D28D9]">✦ 同时生成负债任务：为你的心愿买单</div>
+      </div>
+
+      <input id="wishPurchaseNoteInput" type="text" maxlength="40" placeholder="购买备注（可选，如：大促到手价、12期免息）"
         class="w-full h-11 px-4 rounded-[14px] bg-[#F4F5F7] text-[#141518] placeholder-[#9CA3AF] focus:outline-none" />
 
       <button id="confirmWishPurchaseBtn" onclick="confirmWishPurchase()"
@@ -2142,6 +2175,10 @@
               purchasedAt: it.purchasedAt || '',
               actualPrice: Number(it.actualPrice) > 0 ? round2(Number(it.actualPrice)) : null,
               purchaseNote: typeof it.purchaseNote === 'string' ? it.purchaseNote.trim() : '',
+              paymentType: it.paymentType === 'installment' ? 'installment' : 'full',
+              installmentMonths: Number(it.installmentMonths) > 0 ? Number(it.installmentMonths) : 0,
+              linkedDebtChangeId: it.linkedDebtChangeId || '',
+              linkedMilestoneId: it.linkedMilestoneId || '',
               deductedCash: Boolean(it.deductedCash),
               deductedAmount: Number(it.deductedAmount) > 0 ? round2(Number(it.deductedAmount)) : 0,
               createdAt: it.createdAt || getTodayDateStr(),
@@ -2239,6 +2276,8 @@
     let editingWishId = null;
     let depositWishId = null;
     let purchasingWishId = null;
+    let wishPurchasePayMode = 'full';
+    let wishPurchaseInstallments = 3;
 
     function switchView(view) {
       state.activeView = ['debt', 'savings', 'weight', 'wish'].includes(view) ? view : 'debt';
@@ -2513,9 +2552,39 @@
 
     function renderMilestonesCard(s) {
       const box = document.getElementById('currentMilestoneBox');
+      const wishTaskBox = document.getElementById('wishDebtTasksBox');
       const listWrap = document.getElementById('milestoneListWrap');
       const toggleBtn = document.getElementById('toggleMilestonesBtn');
       const subEl = document.getElementById('milestoneSummarySub');
+
+      // 渲染来自「心愿」分期购入的专属「为你的心愿买单」任务（若不是当前已在上方展示的那一条，单独醒目展示）
+      const pendingWishTasks = s.milestones.filter(
+        m => m.fromWishId && !m.done && (!s.currentMilestone || s.currentMilestone.id !== m.id)
+      );
+      if (wishTaskBox) {
+        if (pendingWishTasks.length > 0) {
+          wishTaskBox.classList.remove('hidden');
+          wishTaskBox.innerHTML = pendingWishTasks.map(m => `
+            <div class="rounded-[18px] bg-[#7C3AED]/[0.06] border border-[#7C3AED]/15 p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED] shrink-0"></span>
+                  <span class="text-[11px] font-semibold text-[#6D28D9]">心愿分期任务 · 第 ${m.index + 1} 关</span>
+                </div>
+                <div class="text-[14px] font-bold text-[#141518] mt-0.5 truncate">${escapeHtml(m.title)}</div>
+                <div class="num text-[11px] text-[#6B7280] mt-0.5">待买单 ¥${formatMoney(m.left)}${m.reward ? ` · ${escapeHtml(m.reward)}` : ''}</div>
+              </div>
+              <button type="button" onclick="openRepaySheet(${m.left})"
+                class="pressable shrink-0 px-3 h-8 rounded-full bg-[#141518] text-white text-[11px] font-semibold">
+                去买单
+              </button>
+            </div>
+          `).join('');
+        } else {
+          wishTaskBox.classList.add('hidden');
+          wishTaskBox.innerHTML = '';
+        }
+      }
 
       if (s.milestones.length === 0) {
         subEl.textContent = '暂未拆分小目标';
@@ -5494,6 +5563,11 @@
           } else if (diff > 0) {
             diffTag = `<span class="num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#B45309]">涨 ¥${formatMoney(diff)}</span>`;
           }
+          const isInst = it.paymentType === 'installment';
+          const payTag = isInst
+            ? `<span class="num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#B45309]">分期 ${it.installmentMonths || 3}期 · 已入负债</span>`
+            : '';
+          const paySubText = isInst ? ' · 已同步至清零负债' : (it.deductedCash ? ' · 已扣手头资金' : '');
           const subNote = it.purchaseNote || it.reason;
           return `
             <div class="p-3.5 rounded-[16px] bg-[#F6F7F9] flex items-center justify-between gap-3">
@@ -5501,9 +5575,10 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[14px] font-semibold text-[#141518] truncate">${escapeHtml(it.name)}</span>
                   <span class="num text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#7C3AED]/10 text-[#6D28D9]">想了 ${sm.count} 次</span>
+                  ${payTag}
                   ${diffTag}
                 </div>
-                <div class="text-[11px] text-[#9CA3AF] num mt-0.5">购买于 ${escapeHtml(it.purchasedAt || it.createdAt)}${it.deductedCash ? ' · 已扣手头资金' : ''}${subNote ? ` · ${escapeHtml(subNote)}` : ''}</div>
+                <div class="text-[11px] text-[#9CA3AF] num mt-0.5">购买于 ${escapeHtml(it.purchasedAt || it.createdAt)}${paySubText}${subNote ? ` · ${escapeHtml(subNote)}` : ''}</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="num text-[15px] font-extrabold text-[#DC2626]">-¥${formatMoney(paidPrice)}</span>
@@ -5788,6 +5863,8 @@
       const it = (state.wishItems || []).find(x => x.id === id);
       if (!it) return;
       purchasingWishId = id;
+      wishPurchasePayMode = 'full';
+      wishPurchaseInstallments = 3;
       const sm = getWishItemSummary(it);
 
       document.getElementById('wishPurchaseTitle').textContent = `确认购买「${it.name}」`;
@@ -5795,8 +5872,38 @@
       document.getElementById('wishPurchaseThoughtsBadge').textContent = `已思考 ${sm.count} 次`;
       document.getElementById('wishActualPriceInput').value = sm.price;
       document.getElementById('wishPurchaseNoteInput').value = '';
-      updateWishPurchasePreview();
+      renderWishInstallmentChips();
+      pickWishPayMode('full');
       openSheet('wishPurchaseSheet');
+    }
+
+    function renderWishInstallmentChips() {
+      const opts = [3, 6, 12, 24];
+      document.getElementById('wishInstallmentChips').innerHTML = opts.map(m => `
+        <button type="button" onclick="pickWishInstallments(${m})"
+          class="pressable px-2.5 h-7 rounded-full text-[11px] font-semibold num ${
+            wishPurchaseInstallments === m ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-black/[0.06]'
+          }">${m}期</button>
+      `).join('');
+    }
+
+    function pickWishInstallments(months) {
+      wishPurchaseInstallments = months;
+      renderWishInstallmentChips();
+      updateWishPurchasePreview();
+    }
+
+    function pickWishPayMode(mode) {
+      wishPurchasePayMode = mode === 'installment' ? 'installment' : 'full';
+      const isInst = wishPurchasePayMode === 'installment';
+      const onCls = 'pressable h-11 rounded-[14px] text-[13px] font-semibold bg-[#141518] text-white';
+      const offCls = 'pressable h-11 rounded-[14px] text-[13px] font-semibold bg-[#F4F5F7] text-[#141518]';
+      document.getElementById('payModeFullBtn').className = !isInst ? onCls : offCls;
+      document.getElementById('payModeInstBtn').className = isInst ? onCls : offCls;
+      document.getElementById('wishInstallmentPickerWrap').classList.toggle('hidden', !isInst);
+      document.getElementById('wishFullPayPreviewBox').classList.toggle('hidden', isInst);
+      document.getElementById('wishInstPayPreviewBox').classList.toggle('hidden', !isInst);
+      updateWishPurchasePreview();
     }
 
     function updateWishPurchasePreview() {
@@ -5806,6 +5913,8 @@
       const actual = round2(Math.max(0, Number(document.getElementById('wishActualPriceInput').value) || 0));
       const cashNow = round2(Math.max(0, Number(state.cashOnHand) || 0));
       const cashAfter = round2(Math.max(0, cashNow - actual));
+      const debtNow = round2(Math.max(0, Number(state.totalDebt) || 0));
+      const debtAfter = round2(debtNow + actual);
       const diff = round2(actual - sm.price);
 
       const diffEl = document.getElementById('wishPurchaseDiffBadge');
@@ -5823,13 +5932,25 @@
         diffEl.textContent = '与原心愿价一致';
       }
 
-      document.getElementById('wishPurchaseDeductVal').textContent = `-¥${formatMoney(actual)}`;
-      document.getElementById('wishPurchaseCashAfter').textContent = actual > cashNow
-        ? `当前手头资金 ¥${formatMoney(cashNow)}（余额不足，扣款后将归零）`
-        : `当前手头资金 ¥${formatMoney(cashNow)} → 购买后剩余 ¥${formatMoney(cashAfter)}`;
-      document.getElementById('confirmWishPurchaseBtn').textContent = actual > 0
-        ? `确认购买 · 扣除手头资金 ¥${formatMoney(actual)}`
-        : '请输入实际价格';
+      if (wishPurchasePayMode === 'installment') {
+        const perMonth = wishPurchaseInstallments > 0 ? round2(actual / wishPurchaseInstallments) : actual;
+        document.getElementById('wishInstDebtAddVal').textContent = `+¥${formatMoney(actual)}`;
+        document.getElementById('wishInstDebtAfter').textContent =
+          `总负债 ¥${formatMoney(debtNow)} → ¥${formatMoney(debtAfter)}（约每期 ¥${formatMoney(perMonth)}，不扣手头资金）`;
+        document.getElementById('wishInstTaskPreview').textContent =
+          `✦ 同时在「清零」生成负债任务：为你的心愿买单 · ${it.name}`;
+        document.getElementById('confirmWishPurchaseBtn').textContent = actual > 0
+          ? `确认分期购买 · 同步计入负债 ¥${formatMoney(actual)}`
+          : '请输入实际价格';
+      } else {
+        document.getElementById('wishPurchaseDeductVal').textContent = `-¥${formatMoney(actual)}`;
+        document.getElementById('wishPurchaseCashAfter').textContent = actual > cashNow
+          ? `当前手头资金 ¥${formatMoney(cashNow)}（余额不足，扣款后将归零）`
+          : `当前手头资金 ¥${formatMoney(cashNow)} → 购买后剩余 ¥${formatMoney(cashAfter)}`;
+        document.getElementById('confirmWishPurchaseBtn').textContent = actual > 0
+          ? `确认全款购买 · 扣除手头资金 ¥${formatMoney(actual)}`
+          : '请输入实际价格';
+      }
     }
 
     function confirmWishPurchase() {
@@ -5841,27 +5962,104 @@
         return;
       }
 
-      const cashBefore = round2(Math.max(0, Number(state.cashOnHand) || 0));
-      const deducted = round2(Math.min(cashBefore, actual));
-      state.cashOnHand = round2(Math.max(0, cashBefore - actual));
-
+      const note = document.getElementById('wishPurchaseNoteInput').value.trim();
+      const ts = Date.now();
       it.purchased = true;
       it.purchasedAt = getTodayDateStr();
       it.actualPrice = actual;
-      it.purchaseNote = document.getElementById('wishPurchaseNoteInput').value.trim();
-      it.deductedCash = true;
-      it.deductedAmount = deducted;
+      it.purchaseNote = note;
 
-      purchasingWishId = null;
-      saveState();
-      closeSheet('wishPurchaseSheet');
-      renderAll(true);
-      showToast(`已购入「${it.name}」实付 ¥${formatMoney(actual)}，已从手头资金扣除`);
+      if (wishPurchasePayMode === 'installment') {
+        // 分期购买：不扣手头资金，同步计入「清零」总负债，并生成「为你的心愿买单」还债任务
+        const debtBefore = round2(Math.max(0, Number(state.totalDebt) || 0));
+        const debtAfter = round2(debtBefore + actual);
+        const dcId = `dc_wish_${ts}`;
+        const msId = `ms_wish_${ts}`;
+        const months = wishPurchaseInstallments || 3;
+
+        state.totalDebt = debtAfter;
+        if (!Array.isArray(state.debtChanges)) state.debtChanges = [];
+        state.debtChanges.push({
+          id: dcId,
+          before: debtBefore,
+          after: debtAfter,
+          delta: actual,
+          note: `分期购入心愿：${it.name}（${months}期）`,
+          date: getNowTimeStr(),
+          wishId: it.id
+        });
+
+        if (!Array.isArray(state.milestones)) state.milestones = [];
+        state.milestones.push({
+          id: msId,
+          title: `为你的心愿买单 · ${it.name}`,
+          amount: actual,
+          reward: `还清「${it.name}」${months}期账单`,
+          fromWishId: it.id
+        });
+
+        it.paymentType = 'installment';
+        it.installmentMonths = months;
+        it.linkedDebtChangeId = dcId;
+        it.linkedMilestoneId = msId;
+        it.deductedCash = false;
+        it.deductedAmount = 0;
+
+        purchasingWishId = null;
+        saveState();
+        closeSheet('wishPurchaseSheet');
+        renderAll(true);
+        showToast(`分期购入「${it.name}」¥${formatMoney(actual)}，已入负债并生成「为你的心愿买单」任务`);
+      } else {
+        // 全款购买：真实扣除手头资金
+        const cashBefore = round2(Math.max(0, Number(state.cashOnHand) || 0));
+        const deducted = round2(Math.min(cashBefore, actual));
+        state.cashOnHand = round2(Math.max(0, cashBefore - actual));
+
+        it.paymentType = 'full';
+        it.installmentMonths = 0;
+        it.linkedDebtChangeId = '';
+        it.linkedMilestoneId = '';
+        it.deductedCash = true;
+        it.deductedAmount = deducted;
+
+        purchasingWishId = null;
+        saveState();
+        closeSheet('wishPurchaseSheet');
+        renderAll(true);
+        showToast(`全款购入「${it.name}」实付 ¥${formatMoney(actual)}，已从手头资金扣除`);
+      }
     }
 
     function restoreWishFromPurchased(id) {
       const it = (state.wishItems || []).find(x => x.id === id);
       if (!it) return;
+
+      if (it.paymentType === 'installment') {
+        const amt = round2(Number(it.actualPrice ?? it.price) || 0);
+        state.totalDebt = round2(Math.max(0, (Number(state.totalDebt) || 0) - amt));
+        if (it.linkedDebtChangeId && Array.isArray(state.debtChanges)) {
+          state.debtChanges = state.debtChanges.filter(c => c.id !== it.linkedDebtChangeId);
+        }
+        if (it.linkedMilestoneId && Array.isArray(state.milestones)) {
+          state.milestones = state.milestones.filter(m => m.id !== it.linkedMilestoneId);
+        }
+        it.purchased = false;
+        it.purchasedAt = '';
+        it.actualPrice = null;
+        it.purchaseNote = '';
+        it.paymentType = 'full';
+        it.installmentMonths = 0;
+        it.linkedDebtChangeId = '';
+        it.linkedMilestoneId = '';
+        it.deductedCash = false;
+        it.deductedAmount = 0;
+        saveState();
+        renderAll(true);
+        showToast(`已撤回分期「${it.name}」，扣回总负债 ¥${formatMoney(amt)} 并移除买单任务`);
+        return;
+      }
+
       const refund = it.deductedCash ? round2(Number(it.deductedAmount ?? it.actualPrice ?? it.price) || 0) : 0;
       if (refund > 0) {
         state.cashOnHand = round2((Number(state.cashOnHand) || 0) + refund);
@@ -5870,6 +6068,8 @@
       it.purchasedAt = '';
       it.actualPrice = null;
       it.purchaseNote = '';
+      it.paymentType = 'full';
+      it.installmentMonths = 0;
       it.deductedCash = false;
       it.deductedAmount = 0;
       saveState();
